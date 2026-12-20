@@ -155,6 +155,26 @@ public sealed class OperatorCommandRunnerTests
     }
 
     [Fact]
+    public async Task Bootstrap_validation_errors_name_the_command_line_options()
+    {
+        var handler = new FakeHandler<BootstrapFacility, BootstrappedFacility>(_ => throw new ValidationException(
+        [
+            ValidationError.TooLong(nameof(BootstrapFacility.Name), Facility.MaxNameLength),
+            ValidationError.OutOfRange(nameof(BootstrapFacility.Capacity), Facility.MinCapacity, Facility.MaxCapacity),
+        ]));
+        var services = Services(s => s.AddSingleton<ICommandHandler<BootstrapFacility, BootstrappedFacility>>(handler));
+
+        var exitCode = await ExecuteAsync(new OperatorCommand.Bootstrap("Lake Cabin", 0), services);
+
+        Assert.Equal(OperatorCommandRunner.Failure, exitCode);
+        Assert.Equal(
+            Lines(
+                $"--facility-name: {ValidationError.TooLong("Name", Facility.MaxNameLength).Message}",
+                $"--capacity: {ValidationError.OutOfRange("Capacity", Facility.MinCapacity, Facility.MaxCapacity).Message}"),
+            _error.ToString());
+    }
+
+    [Fact]
     public async Task An_unexpected_failure_prints_the_exception_and_fails()
     {
         var services = Services(s => s.AddScoped<IDatabaseMigrator>(_ => new FakeMigrator(null)));

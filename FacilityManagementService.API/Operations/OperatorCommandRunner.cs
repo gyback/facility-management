@@ -141,7 +141,7 @@ internal static class OperatorCommandRunner
         {
             foreach (var validationError in exception.Errors)
             {
-                await error.WriteLineAsync($"{validationError.PropertyName}: {validationError.Message}");
+                await error.WriteLineAsync($"{OptionFor(command, validationError.PropertyName)}: {validationError.Message}");
             }
 
             return Failure;
@@ -169,6 +169,19 @@ internal static class OperatorCommandRunner
             return Failure;
         }
     }
+
+    /// <summary>
+    /// The command-line option the operator typed for an Application command's property, so a
+    /// validation error names <c>--facility-name</c> rather than <c>Name</c>; otherwise the
+    /// property name.
+    /// </summary>
+    private static string OptionFor(OperatorCommand command, string propertyName) =>
+        (command, propertyName) switch
+        {
+            (OperatorCommand.Bootstrap, nameof(BootstrapFacility.Name)) => OperatorCommandLine.FacilityNameOption,
+            (OperatorCommand.Bootstrap, nameof(BootstrapFacility.Capacity)) => OperatorCommandLine.CapacityOption,
+            _ => propertyName,
+        };
 
     private static async Task MigrateAsync(
         IServiceProvider provider,
