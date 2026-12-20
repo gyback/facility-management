@@ -95,6 +95,7 @@ public sealed class OperatorCommandRunnerTests
         Assert.Contains($"Created the facility 'Lake Cabin' ({facilityId}) with capacity 12.", output);
         Assert.Contains($"{Environment.NewLine}  the-token{Environment.NewLine}", output);
         Assert.Contains("It expires at 2027-01-03 12:00:00Z.", output);
+        Assert.EndsWith(OperatorCommandRunner.TokenInLogsWarning + Environment.NewLine, output);
     }
 
     [Fact]

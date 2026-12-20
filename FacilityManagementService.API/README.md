@@ -229,6 +229,14 @@ In a container, pass the command after the image, e.g.
 | `grant-facility-creation` | Allows the user to create facilities. A user finds their id with `GET /users/me`. |
 | `revoke-facility-creation` | Stops the user from creating facilities. Facilities they already created are kept. |
 
+`bootstrap` writes the invitation token to standard output, because the
+database stores only its hash. Wherever the command runs with collected logs,
+for example as a Container Apps job whose output goes to Log Analytics, the
+token stays readable there for the whole retention period, and anyone who can
+read it before it is accepted can claim the facility and `CanCreateFacilities`.
+Accept the token straight away. If it may have leaked before it was accepted,
+run `bootstrap` again: the earlier token is revoked and a new one is printed.
+
 The commands read the same configuration as the API (appsettings for the
 environment, user secrets in Development, environment variables), but only
 the `Database` section is required, plus `CommandResults` for the commands

@@ -21,6 +21,17 @@ internal static class OperatorCommandRunner
     public const int InvalidUsage = 2;
 
     /// <summary>
+    /// Printed after the bootstrap token: standard output is collected by container and job log
+    /// sinks such as Log Analytics, where the token stays readable for the retention period
+    /// (#11, ADR-0015).
+    /// </summary>
+    internal const string TokenInLogsWarning =
+        "Warning: this token is written to standard output, so any log collector (for example a " +
+        "Container Apps job's Log Analytics workspace) keeps a copy. Accept it straight away; until " +
+        "it is accepted, anyone who can read those logs can claim the facility. If it may have " +
+        "leaked, run bootstrap again to revoke it and print a new one.";
+
+    /// <summary>
     /// Parses <paramref name="args"/>, builds the host and runs the command.
     /// </summary>
     /// <returns>The process exit code.</returns>
@@ -194,11 +205,13 @@ internal static class OperatorCommandRunner
               "Its earlier invitations are revoked and it has a new one; the name and capacity given were not used."
             : $"Created the facility '{result.Name}' ({result.FacilityId}) with capacity {result.Capacity}.");
         await output.WriteLineAsync();
-        await output.WriteLineAsync("Administrator invitation token (shown only now):");
+        await output.WriteLineAsync("Administrator invitation token (not stored, so it cannot be shown again):");
         await output.WriteLineAsync($"  {result.InvitationToken}");
         await output.WriteLineAsync();
         await output.WriteLineAsync($"It expires at {result.ExpiresAt:u}. Sign in and accept it with");
         await output.WriteLineAsync($"POST /invitations/accept {{ \"token\": \"{result.InvitationToken}\" }}.");
         await output.WriteLineAsync("Whoever accepts it becomes the administrator and may create facilities.");
+        await output.WriteLineAsync();
+        await output.WriteLineAsync(TokenInLogsWarning);
     }
 }

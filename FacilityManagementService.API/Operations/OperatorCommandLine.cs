@@ -37,6 +37,8 @@ internal static class OperatorCommandLine
               Whoever accepts it becomes the facility's administrator and may create
               facilities. Refused once any user exists. Run again while the invitation
               is unaccepted to replace it with a new one for the same facility.
+              The token goes to standard output, so log collectors keep it: accept
+              it straight away.
 
           grant-facility-creation --user <user-id>
               Allow a user to create facilities.
