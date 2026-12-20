@@ -282,6 +282,15 @@ Each committed command writes one row to `CommandMarkers`:
 
 - Every command transaction executes one extra `DELETE` (for expired markers)
   and inserts one `CommandMarker` row.
+- The expired-marker `DELETE` holds its row locks until the command commits,
+  so two commands that commit at the same moment while expired markers exist
+  wait for each other for the rest of the first one's transaction (its
+  `SaveChanges` and commit), even when they touch unrelated aggregates. Read
+  Committed Snapshot does not avoid this, since DML still takes update locks.
+  There is no deadlock path, because the waiter holds no write locks yet. This
+  is accepted at the expected volume. If it ever matters, delete only the
+  expired row for the command's own `(Scope, Key)` inside the transaction and
+  purge the rest in a bounded batch after commit.
 - Every command result type `TResult` (and any new `Warning` subtype) must be
   serialisable by `CommandResultSerializer`.
 - In-flight detection via `InFlightIdempotencyKeys` is per-process; if the app
