@@ -455,22 +455,8 @@ public sealed class UnitOfWorkTests(SqlServerFixture sqlServer) : IAsyncLifetime
         CommitFailureInterceptor commitInterceptor,
         TimeProvider timeProvider)
     {
-        var connection = new SqlConnectionStringBuilder(connectionString);
-        var user = connection.UserID;
-        var password = connection.Password;
-        connection.Remove("User ID");
-        connection.Remove("Password");
-
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Database:ConnectionString"] = connection.ConnectionString,
-                ["Database:Authentication"] = "Password",
-                ["Database:User"] = user,
-                ["Database:Password"] = password,
-                ["CommandResults:CurrentKeyId"] = "test",
-                ["CommandResults:Keys:test"] = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
-            })
+            .AddInMemoryCollection(TestServices.Settings(connectionString))
             .Build();
 
         return new ServiceCollection()

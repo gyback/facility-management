@@ -37,6 +37,54 @@ public sealed class GetStayTests(SqlServerFixture sqlServer) : IAsyncLifetime
 Arrange, act and assert through separate contexts from
 `_database.CreateContext()`, so nothing is served from a change tracker.
 
+## Writing an end-to-end HTTP test
+
+`Http/ApiHost` starts the real API, as `Program` composes it in Production,
+over its own migrated database, so a request runs through the whole pipeline:
+JWT bearer authentication, the identity lookup, idempotency keys
+([ADR-0017](../docs/adr/0017-use-minimal-apis-with-problem-details-warnings-and-idempotency-keys.md),
+[ADR-0019](../docs/adr/0019-make-commands-idempotent-with-commit-markers.md)),
+the command decorators and the unit of work. Tokens are real signed JWTs from
+`TestTokens`, shared with the API tests and validated in-process, so no
+identity provider is needed. Seed the user the tokens belong to before sending
+requests as them:
+
+```csharp
+public sealed class SomeEndpointTests(SqlServerFixture sqlServer) : IAsyncLifetime
+{
+    private ApiHost _api = null!;
+    private HttpClient _client = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _api = await ApiHost.StartAsync(sqlServer, TestContext.Current.CancellationToken);
+
+        try
+        {
+            await _api.SeedRegisteredUserAsync(TestContext.Current.CancellationToken);
+            _client = _api.CreateClient();
+        }
+        catch
+        {
+            // xUnit does not dispose a test class whose InitializeAsync throws.
+            await _api.DisposeAsync();
+            throw;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _client.Dispose();
+        await _api.DisposeAsync();
+    }
+}
+```
+
+Every `POST` needs an `Idempotency-Key` header. Assert on the database
+through `_api.Database.CreateContext()`.
+
+## The probe model
+
 `Probe/` holds a minimal model with its own migration that checks the harness
 itself and the strongly typed id conventions (ADR-0018); it is not part of the
 application's schema. After changing it, add a probe migration:

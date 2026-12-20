@@ -1,16 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
+        <ProjectReference Include="..\FacilityManagementService.API\FacilityManagementService.API.csproj" />
         <ProjectReference Include="..\FacilityManagementService.Infrastructure\FacilityManagementService.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
         <PackageReference Include="Testcontainers.MsSql" Version="4.17.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The API tests' token minting, shared so both hosts validate tokens the same way. -->
+        <Compile Include="..\FacilityManagementService.API.Tests\Http\Authentication\TestTokens.cs" Link="Http\TestTokens.cs" />
     </ItemGroup>
 
 </Project>
