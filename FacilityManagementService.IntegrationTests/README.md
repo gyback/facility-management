@@ -58,8 +58,18 @@ public sealed class SomeEndpointTests(SqlServerFixture sqlServer) : IAsyncLifeti
     public async ValueTask InitializeAsync()
     {
         _api = await ApiHost.StartAsync(sqlServer, TestContext.Current.CancellationToken);
-        await _api.SeedRegisteredUserAsync(TestContext.Current.CancellationToken);
-        _client = _api.CreateClient();
+
+        try
+        {
+            await _api.SeedRegisteredUserAsync(TestContext.Current.CancellationToken);
+            _client = _api.CreateClient();
+        }
+        catch
+        {
+            // xUnit does not dispose a test class whose InitializeAsync throws.
+            await _api.DisposeAsync();
+            throw;
+        }
     }
 
     public async ValueTask DisposeAsync()

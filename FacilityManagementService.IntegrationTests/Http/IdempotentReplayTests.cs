@@ -23,8 +23,18 @@ public sealed class IdempotentReplayTests(SqlServerFixture sqlServer) : IAsyncLi
     public async ValueTask InitializeAsync()
     {
         _api = await ApiHost.StartAsync(sqlServer, TestContext.Current.CancellationToken);
-        _user = await _api.SeedRegisteredUserAsync(TestContext.Current.CancellationToken);
-        _client = _api.CreateClient();
+
+        try
+        {
+            _user = await _api.SeedRegisteredUserAsync(TestContext.Current.CancellationToken);
+            _client = _api.CreateClient();
+        }
+        catch
+        {
+            // xUnit does not dispose a test class whose InitializeAsync throws.
+            await _api.DisposeAsync();
+            throw;
+        }
     }
 
     public async ValueTask DisposeAsync()
