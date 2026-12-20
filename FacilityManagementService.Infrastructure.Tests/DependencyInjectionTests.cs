@@ -22,6 +22,8 @@ public sealed class DependencyInjectionTests
         ["Database:Authentication"] = "Password",
         ["Database:User"] = "sa",
         ["Database:Password"] = "secret",
+        ["CommandResults:CurrentKeyId"] = "test",
+        ["CommandResults:Keys:test"] = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
     };
 
     [Fact]
@@ -31,6 +33,8 @@ public sealed class DependencyInjectionTests
         using var scope = provider.CreateScope();
 
         Assert.IsType<UnitOfWork>(scope.ServiceProvider.GetRequiredService<IUnitOfWork>());
+        Assert.IsType<IdempotencyContext>(scope.ServiceProvider.GetRequiredService<IdempotencyContext>());
+        Assert.IsType<IdempotencyKeyLookup>(scope.ServiceProvider.GetRequiredService<IIdempotencyKeyLookup>());
         Assert.IsType<ReadDbContext>(scope.ServiceProvider.GetRequiredService<IReadDbContext>());
         Assert.IsType<UserRepository>(scope.ServiceProvider.GetRequiredService<IUserRepository>());
         Assert.IsType<FacilityRepository>(scope.ServiceProvider.GetRequiredService<IFacilityRepository>());
@@ -72,6 +76,8 @@ public sealed class DependencyInjectionTests
         using var provider = BuildProvider(new Dictionary<string, string?>
         {
             ["Database:ConnectionString"] = "Server=localhost;User ID=sa",
+            ["CommandResults:CurrentKeyId"] = "test",
+            ["CommandResults:Keys:test"] = ValidSettings["CommandResults:Keys:test"],
         });
 
         // What the host runs on start, because AddInfrastructure registers ValidateOnStart.
@@ -83,6 +89,31 @@ public sealed class DependencyInjectionTests
             exception.Failures,
             failure => Assert.StartsWith("Database:ConnectionString must not set 'User ID'", failure),
             failure => Assert.StartsWith("Database:Authentication is required", failure));
+    }
+
+    [Fact]
+    public void Missing_command_result_keys_fail_on_start()
+    {
+        var settings = new Dictionary<string, string?>(ValidSettings);
+        settings.Remove("CommandResults:CurrentKeyId");
+        settings.Remove("CommandResults:Keys:test");
+        using var provider = BuildProvider(settings);
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate());
+
+        Assert.Equal(typeof(CommandResultProtectionOptions), exception.OptionsType);
+        Assert.Equal(["CommandResults:CurrentKeyId is required."], exception.Failures);
+    }
+
+    [Fact]
+    public void The_command_result_protector_is_a_singleton()
+    {
+        using var provider = BuildProvider(ValidSettings);
+
+        Assert.Same(
+            provider.GetRequiredService<CommandResultProtector>(),
+            provider.GetRequiredService<CommandResultProtector>());
     }
 
     private static ServiceProvider BuildProvider(Dictionary<string, string?> settings)

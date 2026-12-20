@@ -11,7 +11,9 @@ registers everything below.
 | Type | Role |
 |---|---|
 | `AppDbContext` | The EF Core model. Applies every `IEntityTypeConfiguration<T>` in this assembly and the strongly typed id conventions. Internal, so nothing outside Infrastructure can reach it. |
-| `UnitOfWork` : `IUnitOfWork` | Runs each command in one transaction under the SQL Server retrying execution strategy, and is the only caller of `SaveChanges`. On a transient failure it clears the change tracker and re-runs the whole command. A unique index rejecting the changes (SQL Server error 2627 or 2601) or an optimistic concurrency conflict (`DbUpdateConcurrencyException`) is not retried; it becomes a `ConflictException` (see below). Units of work do not nest: running a command from inside another throws. |
+| `UnitOfWork` : `IUnitOfWork` | Runs each command in one transaction under the SQL Server retrying execution strategy, and is the only caller of `SaveChanges`. Each command writes a `CommandMarker` row in its transaction and deletes expired markers; on a transient failure during `CommitAsync`, `verifySucceeded` checks the marker before re-running the handler ([ADR-0019](../docs/adr/0019-make-commands-idempotent-with-commit-markers.md)). When `IdempotencyContext` holds a replayed result, `UnitOfWork` returns it without opening a transaction. A unique index rejecting the changes (SQL Server error 2627 or 2601) or an optimistic concurrency conflict (`DbUpdateConcurrencyException`) is not retried; it becomes a `ConflictException` (see below). Units of work do not nest: running a command from inside another throws. |
+| `IdempotencyKeyLookup` : `IIdempotencyKeyLookup` | Queries unexpired `CommandMarker` rows untracked for the API's `Idempotency-Key` middleware, and decrypts the stored result. |
+| `CommandResultProtector` | Encrypts command results with AES-256-GCM before they are stored in `CommandMarkers.ProtectedResult`, and decrypts them for replay ([ADR-0019](../docs/adr/0019-make-commands-idempotent-with-commit-markers.md)). |
 | `ReadDbContext` : `IReadDbContext` | Untracked `IQueryable<T>` per aggregate root for query handlers. |
 | Repositories | One per aggregate root, added with its feature. They stage changes in the scoped `AppDbContext` and never save. |
 
@@ -76,10 +78,14 @@ sign in is chosen by `Authentication` (ADR-0007, constraint 5).
 | `Database:ConnectionString` | Server, database and transport settings, e.g. `Server=localhost,1433;Database=FacilityManagement;Encrypt=True;TrustServerCertificate=True`. Must not contain credentials. |
 | `Database:Authentication` | `Password` (homelab, local development). Managed identity for Azure is [#15](https://github.com/gyback/facility-management/issues/15). |
 | `Database:User`, `Database:Password` | The SQL login, for `Password`. |
+| `CommandResults:CurrentKeyId` | The id of the key that encrypts new stored command results, e.g. `2026-12`. |
+| `CommandResults:Keys:{id}` | A key: 32 random bytes, base64-encoded (`openssl rand -base64 32`). A secret: from Key Vault on Azure, the `.env` file on the homelab (`CommandResults__Keys__2026-12=...`). To rotate, add a new key and make it current; remove the old one after 24 hours. |
 
 For local development, `appsettings.Development.json` points at SQL Server on
 `localhost,1433` as `sa`; set the password with
 `dotnet user-secrets set Database:Password <password> --project FacilityManagementService.API`.
+It uses the key id `dev`; set the key with
+`dotnet user-secrets set CommandResults:Keys:dev <base64 key> --project FacilityManagementService.API`.
 
 `TimeProvider.System` is registered as the application clock; inject
 `TimeProvider` rather than reading `DateTime.UtcNow`.

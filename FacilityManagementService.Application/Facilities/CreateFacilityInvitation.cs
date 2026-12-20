@@ -12,8 +12,8 @@ public sealed record CreateFacilityInvitation(
     FacilityRole Role) : ICommand<CreatedFacilityInvitation>;
 
 /// <summary>
-/// The issued invitation's id, its raw one-time bearer token (returned once and never stored),
-/// and when it expires.
+/// The issued invitation's id, its raw one-time bearer token (returned once and only stored
+/// encrypted, for idempotency replay; ADR-0019), and when it expires.
 /// </summary>
 public sealed record CreatedFacilityInvitation(
     FacilityInvitationId Id,

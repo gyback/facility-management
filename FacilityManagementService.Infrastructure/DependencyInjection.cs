@@ -31,6 +31,13 @@ public static class DependencyInjection
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>());
 
+        services.AddOptions<CommandResultProtectionOptions>()
+            .BindConfiguration(CommandResultProtectionOptions.SectionName)
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<CommandResultProtectionOptions>, CommandResultProtectionOptionsValidator>());
+        services.TryAddSingleton<CommandResultProtector>();
+
         services.AddDbContext<AppDbContext>((provider, options) =>
             options.UseSqlServer(
                 provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.BuildConnectionString(),
@@ -38,6 +45,8 @@ public static class DependencyInjection
 
         // Scoped like the AppDbContext they share, so a command's repositories and its unit of
         // work see the same tracked changes.
+        services.TryAddScoped<IdempotencyContext>();
+        services.TryAddScoped<IIdempotencyKeyLookup, IdempotencyKeyLookup>();
         services.TryAddScoped<IUnitOfWork, UnitOfWork>();
         services.TryAddScoped<IReadDbContext, ReadDbContext>();
         services.TryAddScoped<IUserRepository, UserRepository>();

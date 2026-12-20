@@ -304,6 +304,8 @@ public sealed class FacilitiesIntegrationTests(SqlServerFixture sqlServer) : IAs
                 ["Database:Authentication"] = "Password",
                 ["Database:User"] = user,
                 ["Database:Password"] = password,
+                ["CommandResults:CurrentKeyId"] = "test",
+                ["CommandResults:Keys:test"] = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
             })
             .Build();
 
