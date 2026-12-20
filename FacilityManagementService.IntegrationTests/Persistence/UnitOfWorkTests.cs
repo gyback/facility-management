@@ -141,6 +141,31 @@ public sealed class UnitOfWorkTests(SqlServerFixture sqlServer) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_commit_that_failed_before_committing_finds_no_marker_and_reruns_the_operation()
+    {
+        _commitInterceptor.ThrowBeforeNextCommit = true;
+        var attempts = 0;
+
+        var result = await ExecuteAsync((context, _) =>
+        {
+            attempts++;
+            context.Add(new Note { Id = Guid.NewGuid(), Text = "Sauna" });
+            return Task.FromResult(attempts);
+        });
+
+        // verifySucceeded found no marker for the first attempt, so the operation ran again
+        // with a fresh commit key, and only the second attempt's changes were committed.
+        Assert.Equal(2, result);
+        Assert.Equal(["Sauna"], await ReadNotesAsync());
+
+        await using var scope = _services.CreateAsyncScope();
+        var markers = await scope.ServiceProvider.GetRequiredService<AppDbContext>()
+            .Set<CommandMarker>()
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(CommandMarker.CommitScope, Assert.Single(markers).Scope);
+    }
+
+    [Fact]
     public async Task A_lost_commit_acknowledgement_with_an_idempotency_key_verifies_the_marker_and_returns_the_result()
     {
         _commitInterceptor.ThrowAfterNextCommit = true;
@@ -431,11 +456,33 @@ public sealed class UnitOfWorkTests(SqlServerFixture sqlServer) : IAsyncLifetime
 
     /// <summary>
     /// Simulates a lost commit acknowledgement by raising <see cref="SimulatedTransientError"/>
-    /// immediately after the database transaction has committed.
+    /// immediately after the database transaction has committed, or a failed commit by raising
+    /// it just before the commit, so the transaction rolls back.
     /// </summary>
     private sealed class CommitFailureInterceptor : DbTransactionInterceptor
     {
         public bool ThrowAfterNextCommit { get; set; }
+
+        public bool ThrowBeforeNextCommit { get; set; }
+
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default)
+        {
+            if (ThrowBeforeNextCommit && eventData.Context is not null)
+            {
+                ThrowBeforeNextCommit = false;
+
+                await using var command = eventData.Context.Database.GetDbConnection().CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = $"THROW {SimulatedTransientError}, 'Simulated commit failure.', 1;";
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            return await base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
+        }
 
         public override async Task TransactionCommittedAsync(
             DbTransaction transaction,
