@@ -11,6 +11,11 @@ namespace FacilityManagementService.Domain.Facilities;
 /// <see cref="FacilityRole"/>, valid for 14 days (ADR-0015). Only the SHA-256 hash of the
 /// secret token is stored.
 /// </summary>
+/// <remarks>
+/// An administrator issues an invitation through <see cref="Facility.CreateInvitation"/>. The
+/// operator's bootstrap issues the first one through <see cref="Facility.Bootstrap"/>; it has no
+/// creator and also grants <see cref="User.CanCreateFacilities"/> to whoever accepts it.
+/// </remarks>
 public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
 {
     /// <summary>How long a newly issued invitation stays valid (ADR-0015).</summary>
@@ -33,7 +38,17 @@ public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
 
     public string TokenHash { get; private init; } = null!;
 
-    public UserId CreatedByUserId { get; private init; }
+    /// <summary>
+    /// The administrator who issued the invitation, or <see langword="null"/> for the bootstrap
+    /// invitation, which the operator issues (ADR-0015).
+    /// </summary>
+    public UserId? CreatedByUserId { get; private init; }
+
+    /// <summary>
+    /// Whether accepting the invitation also grants <see cref="User.CanCreateFacilities"/>. Only
+    /// the bootstrap invitation does (ADR-0015).
+    /// </summary>
+    public bool GrantsFacilityCreation { get; private init; }
 
     public DateTimeOffset CreatedAt { get; private init; }
 
@@ -47,6 +62,23 @@ public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
         FacilityId facilityId,
         FacilityRole role,
         UserId createdByUserId,
+        DateTimeOffset now) =>
+        Issue(facilityId, role, createdByUserId, grantsFacilityCreation: false, now);
+
+    /// <summary>
+    /// Issues the operator's bootstrap invitation: <see cref="FacilityRole.Administrator"/>, no
+    /// creator, and granting <see cref="User.CanCreateFacilities"/> (ADR-0015).
+    /// </summary>
+    internal static (FacilityInvitation Invitation, string Token) IssueBootstrap(
+        FacilityId facilityId,
+        DateTimeOffset now) =>
+        Issue(facilityId, FacilityRole.Administrator, createdByUserId: null, grantsFacilityCreation: true, now);
+
+    private static (FacilityInvitation Invitation, string Token) Issue(
+        FacilityId facilityId,
+        FacilityRole role,
+        UserId? createdByUserId,
+        bool grantsFacilityCreation,
         DateTimeOffset now)
     {
         if (!Enum.IsDefined(role))
@@ -64,6 +96,7 @@ public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
             Role = role,
             TokenHash = HashToken(token),
             CreatedByUserId = createdByUserId,
+            GrantsFacilityCreation = grantsFacilityCreation,
             CreatedAt = now,
             ExpiresAt = now.Add(Validity),
         };
@@ -88,18 +121,21 @@ public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
         AcceptedAt is null && now < ExpiresAt;
 
     /// <summary>
-    /// Accepts the invitation for <paramref name="userId"/>, adding them to
-    /// <paramref name="facility"/> with <see cref="Role"/> and marking the invitation spent.
+    /// Accepts the invitation for <paramref name="user"/>, adding them to
+    /// <paramref name="facility"/> with <see cref="Role"/> and marking the invitation spent. If
+    /// <see cref="GrantsFacilityCreation"/>, also grants <paramref name="user"/>
+    /// <see cref="User.CanCreateFacilities"/>.
     /// </summary>
     /// <exception cref="InvitationExpiredException">
     /// The invitation has already been accepted or has expired as of <paramref name="now"/>.
     /// </exception>
     /// <exception cref="AlreadyFacilityMemberException">
-    /// <paramref name="userId"/> is already a member of <paramref name="facility"/>.
+    /// <paramref name="user"/> is already a member of <paramref name="facility"/>.
     /// </exception>
-    public void Accept(Facility facility, UserId userId, DateTimeOffset now)
+    public void Accept(Facility facility, User user, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(facility);
+        ArgumentNullException.ThrowIfNull(user);
 
         if (facility.Id != FacilityId)
         {
@@ -111,9 +147,14 @@ public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
             throw new InvitationExpiredException();
         }
 
-        facility.AddInvitedMember(userId, Role);
+        facility.AddInvitedMember(user.Id, Role);
+
+        if (GrantsFacilityCreation)
+        {
+            user.GrantFacilityCreation();
+        }
 
         AcceptedAt = now;
-        AcceptedByUserId = userId;
+        AcceptedByUserId = user.Id;
     }
 }

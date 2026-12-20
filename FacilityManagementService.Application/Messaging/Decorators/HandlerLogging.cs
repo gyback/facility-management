@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Persistence;
 using FacilityManagementService.Application.Users;
 using FacilityManagementService.Application.Validation;
@@ -57,6 +58,11 @@ internal static partial class HandlerLogging
         catch (ConflictException exception)
         {
             logger.Refused(messageName, Stopwatch.GetElapsedTime(start).TotalMilliseconds, exception.RuleCode ?? "conflict");
+            throw;
+        }
+        catch (AlreadyBootstrappedException)
+        {
+            logger.Refused(messageName, Stopwatch.GetElapsedTime(start).TotalMilliseconds, "already-bootstrapped");
             throw;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

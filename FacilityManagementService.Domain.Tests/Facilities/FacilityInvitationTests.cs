@@ -35,10 +35,11 @@ public sealed class FacilityInvitationTests
     {
         var (creator, facility) = CreateFacility();
         var (invitation, _) = facility.CreateInvitation(creator.Id, FacilityRole.Owner, Now);
-        var inviteeId = UserId.New();
+        var invitee = RegisterInvitee();
+        var inviteeId = invitee.Id;
         var acceptedAt = Now.AddDays(1);
 
-        invitation.Accept(facility, inviteeId, acceptedAt);
+        invitation.Accept(facility, invitee, acceptedAt);
 
         Assert.True(facility.IsMember(inviteeId));
         Assert.Equal(FacilityRole.Owner, facility.FindRole(inviteeId));
@@ -52,10 +53,11 @@ public sealed class FacilityInvitationTests
     {
         var (creator, facility) = CreateFacility();
         var (invitation, _) = facility.CreateInvitation(creator.Id, FacilityRole.Member, Now);
-        var inviteeId = UserId.New();
+        var invitee = RegisterInvitee();
+        var inviteeId = invitee.Id;
 
         var exception = Assert.Throws<InvitationExpiredException>(() =>
-            invitation.Accept(facility, inviteeId, invitation.ExpiresAt));
+            invitation.Accept(facility, invitee, invitation.ExpiresAt));
 
         Assert.Equal(RuleCodes.InvitationExpired, exception.Code);
         Assert.False(facility.IsMember(inviteeId));
@@ -67,14 +69,14 @@ public sealed class FacilityInvitationTests
     {
         var (creator, facility) = CreateFacility();
         var (invitation, _) = facility.CreateInvitation(creator.Id, FacilityRole.Member, Now);
-        invitation.Accept(facility, UserId.New(), Now.AddMinutes(5));
+        invitation.Accept(facility, RegisterInvitee(), Now.AddMinutes(5));
 
-        var secondInviteeId = UserId.New();
+        var secondInvitee = RegisterInvitee();
         var exception = Assert.Throws<InvitationExpiredException>(() =>
-            invitation.Accept(facility, secondInviteeId, Now.AddMinutes(10)));
+            invitation.Accept(facility, secondInvitee, Now.AddMinutes(10)));
 
         Assert.Equal(RuleCodes.InvitationExpired, exception.Code);
-        Assert.False(facility.IsMember(secondInviteeId));
+        Assert.False(facility.IsMember(secondInvitee.Id));
     }
 
     [Fact]
@@ -84,13 +86,16 @@ public sealed class FacilityInvitationTests
         var (invitation, _) = facility.CreateInvitation(creator.Id, FacilityRole.Member, Now);
 
         var exception = Assert.Throws<AlreadyFacilityMemberException>(() =>
-            invitation.Accept(facility, creator.Id, Now.AddMinutes(5)));
+            invitation.Accept(facility, creator, Now.AddMinutes(5)));
 
         Assert.Equal(RuleCodes.AlreadyFacilityMember, exception.Code);
         Assert.Equal(FacilityRole.Administrator, facility.FindRole(creator.Id));
         Assert.Null(invitation.AcceptedAt);
         Assert.True(invitation.IsPending(Now.AddMinutes(5)));
     }
+
+    private static User RegisterInvitee() =>
+        User.Register("Bob", "entra", $"subject-{Guid.NewGuid():N}");
 
     private static (User Creator, Facility Facility) CreateFacility()
     {

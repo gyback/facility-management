@@ -19,6 +19,13 @@ internal sealed class FacilityInvitationRepository(AppDbContext context) : IFaci
         context.Set<FacilityInvitation>()
             .FirstOrDefaultAsync(invitation => invitation.TokenHash == tokenHash, cancellationToken);
 
+    public async Task<IReadOnlyList<FacilityInvitation>> ListByFacilityAsync(
+        FacilityId facilityId,
+        CancellationToken cancellationToken = default) =>
+        await context.Set<FacilityInvitation>()
+            .Where(invitation => invitation.FacilityId == facilityId)
+            .ToListAsync(cancellationToken);
+
     public void Add(FacilityInvitation invitation) => context.Set<FacilityInvitation>().Add(invitation);
 
     public void Remove(FacilityInvitation invitation) => context.Set<FacilityInvitation>().Remove(invitation);

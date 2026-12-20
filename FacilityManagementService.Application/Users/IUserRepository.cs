@@ -16,5 +16,8 @@ public interface IUserRepository
         string subject,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Whether any user exists. Used by the operator's bootstrap (ADR-0015).</summary>
+    Task<bool> AnyAsync(CancellationToken cancellationToken = default);
+
     void Add(User user);
 }

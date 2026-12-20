@@ -16,6 +16,10 @@ public interface IFacilityInvitationRepository
         string tokenHash,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<FacilityInvitation>> ListByFacilityAsync(
+        FacilityId facilityId,
+        CancellationToken cancellationToken = default);
+
     void Add(FacilityInvitation invitation);
 
     void Remove(FacilityInvitation invitation);

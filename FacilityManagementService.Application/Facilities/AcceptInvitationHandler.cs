@@ -46,7 +46,7 @@ internal sealed class AcceptInvitationHandler(
             users.Add(user);
         }
 
-        invitation.Accept(facility, user.Id, timeProvider.GetUtcNow());
+        invitation.Accept(facility, user, timeProvider.GetUtcNow());
 
         return new AcceptedInvitation(facility.Id, user.Id, invitation.Role);
     }
