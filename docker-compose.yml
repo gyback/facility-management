@@ -103,7 +103,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # The web frontend joins this stack once it has an image (ADR-0006).
+  # The web frontend joins this stack once it has an image (ADR-0006, #88).
 
 volumes:
   db-data:

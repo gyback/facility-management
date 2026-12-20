@@ -13,7 +13,8 @@ built, and never builds one itself
 | `migrate` | The API image's `migrate` command, run once: it creates the database if needed and applies pending migrations, then exits. |
 | `api` | The API, published on port `5102`. It starts after `migrate` has succeeded. |
 
-The web frontend joins the stack once it has an image.
+The web frontend joins the stack once it has an image
+([#88](https://github.com/gyback/facility-management/issues/88)).
 
 ## Configuration
 
