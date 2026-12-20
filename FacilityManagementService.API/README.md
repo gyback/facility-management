@@ -179,7 +179,7 @@ starts:
 
 | Key | Value |
 |---|---|
-| `Authentication:Authority` | The OpenID Connect authority URL, e.g. the Entra External ID tenant URL in production or `http://localhost:8080/default` (the mock OIDC server, [#12](https://github.com/gyback/facility-management/issues/12)) in local development. |
+| `Authentication:Authority` | The OpenID Connect authority URL, e.g. the Entra External ID tenant URL in production or `http://localhost:8080/default` (the mock OIDC server in [Docker Compose](../docs/docker-compose.md)) in local development. |
 | `Authentication:Audience` | The expected `aud` claim of tokens for this API. |
 | `Authentication:Provider` | A short lower-case key for the provider, e.g. `entra` or `mock`, stored with linked identities instead of the token's `iss` claim. |
 | `Authentication:SubjectClaim` | The token claim that carries the stable user identifier: `oid` for Entra External ID, `sub` for other providers. |
@@ -220,7 +220,8 @@ dotnet FacilityManagementService.API.dll help
 
 From a source checkout, use `dotnet run --project FacilityManagementService.API -- <command>`.
 In a container, pass the command after the image, e.g.
-`docker run --rm <image> migrate`.
+`docker run --rm <image> migrate`, or in the Compose stack
+`docker compose run --rm migrate <command>` (see [Docker Compose](../docs/docker-compose.md)).
 
 | Command | What it does |
 |---|---|
