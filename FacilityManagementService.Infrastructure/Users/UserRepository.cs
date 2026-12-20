@@ -23,5 +23,8 @@ internal sealed class UserRepository(AppDbContext context) : IUserRepository
                     identity.Provider == provider && identity.Subject == subject),
                 cancellationToken);
 
+    public Task<bool> AnyAsync(CancellationToken cancellationToken = default) =>
+        context.Set<User>().AnyAsync(cancellationToken);
+
     public void Add(User user) => context.Set<User>().Add(user);
 }

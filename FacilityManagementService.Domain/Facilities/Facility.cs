@@ -51,6 +51,50 @@ public sealed class Facility : AggregateRoot<FacilityId>
     }
 
     /// <summary>
+    /// Creates the first facility, before any user exists, together with its bootstrap
+    /// invitation (ADR-0015). The facility has no members until the invitation is accepted, so
+    /// no one can see it; whoever accepts becomes its administrator and may create facilities.
+    /// Only the operator's bootstrap command calls this.
+    /// </summary>
+    public static (Facility Facility, FacilityInvitation Invitation, string Token) Bootstrap(
+        string name,
+        int capacity,
+        DateTimeOffset now)
+    {
+        var facility = new Facility(FacilityId.New())
+        {
+            Name = NormalizeName(name),
+            Capacity = ValidateCapacity(capacity),
+        };
+
+        var (invitation, token) = FacilityInvitation.IssueBootstrap(facility.Id, now);
+
+        return (facility, invitation, token);
+    }
+
+    /// <summary>
+    /// Whether no one has joined this facility yet, which is only the case for a facility from
+    /// <see cref="Bootstrap"/> whose invitation has not been accepted.
+    /// </summary>
+    public bool IsUnclaimed => _members.Count == 0;
+
+    /// <summary>
+    /// Issues a new bootstrap invitation for a facility that is still
+    /// <see cref="IsUnclaimed">unclaimed</see>, for when the first one expired or was lost.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The facility already has members.</exception>
+    public (FacilityInvitation Invitation, string Token) ReissueBootstrapInvitation(DateTimeOffset now)
+    {
+        if (!IsUnclaimed)
+        {
+            throw new InvalidOperationException(
+                "Only an unclaimed facility can get a bootstrap invitation.");
+        }
+
+        return FacilityInvitation.IssueBootstrap(Id, now);
+    }
+
+    /// <summary>
     /// Whether <paramref name="userId"/> is a member of this facility.
     /// </summary>
     public bool IsMember(UserId userId) =>

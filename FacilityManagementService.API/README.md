@@ -4,7 +4,9 @@ The ASP.NET Core host: endpoints, request and response contracts, and the
 HTTP conventions of
 [ADR-0017](../docs/adr/0017-use-minimal-apis-with-problem-details-warnings-and-idempotency-keys.md).
 `Program.cs` calls `AddApplication()`, `AddInfrastructure()` and `AddApi()`,
-then `UseApi()`, and maps each feature's endpoints.
+then `UseApi()`, and maps each feature's endpoints. When the first argument
+names an [operator command](#operator-commands), it runs that command instead
+of starting the API.
 
 ## Endpoints
 
@@ -197,6 +199,52 @@ when the identity is not linked):
 - Only `/openapi/v1.json` and the health probes use `.AllowAnonymous()`.
 - Per-facility membership and role checks live in the handlers and Domain, not
   in API policies.
+
+## Operator commands
+
+The API image is also the migration entry point
+([ADR-0007](../docs/adr/0007-keep-the-deployment-target-portable.md),
+[ADR-0009](../docs/adr/0009-use-entity-framework-core-for-data-access.md)) and
+runs the operator commands of
+[ADR-0015](../docs/adr/0015-authenticate-with-entra-external-id-and-invitation-linked-users.md).
+A first argument that names a command runs it and exits instead of starting
+the API; any other arguments start the API as usual:
+
+```shell
+dotnet FacilityManagementService.API.dll migrate
+dotnet FacilityManagementService.API.dll bootstrap --facility-name "Lake Cabin" --capacity 12
+dotnet FacilityManagementService.API.dll grant-facility-creation --user <user-id>
+dotnet FacilityManagementService.API.dll revoke-facility-creation --user <user-id>
+dotnet FacilityManagementService.API.dll help
+```
+
+From a source checkout, use `dotnet run --project FacilityManagementService.API -- <command>`.
+In a container, pass the command after the image, e.g.
+`docker run --rm <image> migrate`.
+
+| Command | What it does |
+|---|---|
+| `migrate` | Creates the database if needed and applies every pending migration through `IDatabaseMigrator`. Run before each deployment; the API never migrates on startup. It is the only command a deployment runs. |
+| `bootstrap` | Creates the first facility, with no members yet, and prints a single-use administrator invitation token valid for 14 days. Whoever accepts it (`POST /invitations/accept`) becomes the facility's administrator and is granted `CanCreateFacilities`. Refused once any user exists. Run again before the invitation is accepted, e.g. because it expired or was lost, to revoke it and print a new one for the same facility. |
+| `grant-facility-creation` | Allows the user to create facilities. A user finds their id with `GET /users/me`. |
+| `revoke-facility-creation` | Stops the user from creating facilities. Facilities they already created are kept. |
+
+`bootstrap` writes the invitation token to standard output, because the
+database stores only its hash. Wherever the command runs with collected logs,
+for example as a Container Apps job whose output goes to Log Analytics, the
+token stays readable there for the whole retention period, and anyone who can
+read it before it is accepted can claim the facility and `CanCreateFacilities`.
+Accept the token straight away. If it may have leaked before it was accepted,
+run `bootstrap` again: the earlier token is revoked and a new one is printed.
+
+The commands read the same configuration as the API (appsettings for the
+environment, user secrets in Development, environment variables), but only
+the `Database` section is required, plus `CommandResults` for the commands
+that write data. `Authentication` and `Cors` are not used. The commands that
+change data run through the Application command handlers, with their
+validation, logging and unit of work, but have no endpoint and no current
+user. Exit codes are `0` for success, `1` for a failure (printed to standard
+error) and `2` for an invalid command line.
 
 ## Idempotency keys
 

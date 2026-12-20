@@ -16,8 +16,8 @@ removes the container itself.
 
 `SqlServerFixture` is an assembly fixture: one container for the whole test
 run. Each test creates its own database from it, with every migration applied
-by `Database.MigrateAsync()`, the same call the migration entry point (#11)
-makes. xUnit creates a new test-class instance for every test, so
+by `Database.MigrateAsync()`, the same call the `migrate` operator command
+makes through `DatabaseMigrator`. xUnit creates a new test-class instance for every test, so
 `InitializeAsync` and `DisposeAsync` run once per test and no test sees
 another's data:
 

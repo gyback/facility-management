@@ -45,6 +45,9 @@ internal sealed class FakeUserRepository : IUserRepository
             user.ExternalIdentities.Any(identity =>
                 identity.Provider == provider && identity.Subject == subject)));
 
+    public Task<bool> AnyAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(_users.Count > 0);
+
     public void Add(User user) => _users[user.Id] = user;
 }
 
@@ -56,6 +59,9 @@ internal sealed class FakeFacilityRepository : IFacilityRepository
 
     public Task<Facility?> GetAsync(FacilityId id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_facilities.GetValueOrDefault(id));
+
+    public Task<Facility?> FindUnclaimedAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(_facilities.Values.FirstOrDefault(facility => facility.IsUnclaimed));
 
     public void Add(Facility facility) => _facilities[facility.Id] = facility;
 }
@@ -77,9 +83,20 @@ internal sealed class FakeFacilityInvitationRepository : IFacilityInvitationRepo
         Task.FromResult(_invitations.Values.FirstOrDefault(invitation =>
             invitation.TokenHash == tokenHash));
 
+    public Task<IReadOnlyList<FacilityInvitation>> ListByFacilityAsync(
+        FacilityId facilityId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<FacilityInvitation>>(
+            _invitations.Values.Where(invitation => invitation.FacilityId == facilityId).ToList());
+
     public void Add(FacilityInvitation invitation) => _invitations[invitation.Id] = invitation;
 
     public void Remove(FacilityInvitation invitation) => _invitations.Remove(invitation.Id);
+}
+
+internal sealed class ManualTimeProvider(DateTimeOffset utcNow) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => utcNow;
 }
 
 internal sealed class EmptyReadDbContext : IReadDbContext

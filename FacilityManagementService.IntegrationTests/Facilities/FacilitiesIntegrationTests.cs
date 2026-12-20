@@ -1,4 +1,3 @@
-using FacilityManagementService.Application;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Messaging;
 using FacilityManagementService.Application.Persistence;
@@ -6,12 +5,9 @@ using FacilityManagementService.Application.Users;
 using FacilityManagementService.Domain.Facilities;
 using FacilityManagementService.Domain.Rules;
 using FacilityManagementService.Domain.Users;
-using FacilityManagementService.Infrastructure;
 using FacilityManagementService.Infrastructure.Identity;
 using FacilityManagementService.Infrastructure.Persistence;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FacilityManagementService.IntegrationTests.Facilities;
@@ -29,7 +25,7 @@ public sealed class FacilitiesIntegrationTests(SqlServerFixture sqlServer) : IAs
         try
         {
             await using var context = _database.CreateContext();
-            _services = BuildServices(context.Database.GetConnectionString()!);
+            _services = TestServices.Build(context.Database.GetConnectionString()!);
         }
         catch
         {
@@ -216,13 +212,13 @@ public sealed class FacilitiesIntegrationTests(SqlServerFixture sqlServer) : IAs
 
         await firstUow.ExecuteAsync(_ =>
         {
-            firstInvitation.Accept(firstFacility, bob.Id, now.AddMinutes(1));
+            firstInvitation.Accept(firstFacility, bob, now.AddMinutes(1));
             return Task.FromResult(0);
         }, cancellationToken);
 
         await Assert.ThrowsAsync<ConflictException>(() => secondUow.ExecuteAsync(_ =>
         {
-            secondInvitation.Accept(secondFacility, charlie.Id, now.AddMinutes(2));
+            secondInvitation.Accept(secondFacility, charlie, now.AddMinutes(2));
             return Task.FromResult(0);
         }, cancellationToken));
     }
@@ -268,13 +264,13 @@ public sealed class FacilitiesIntegrationTests(SqlServerFixture sqlServer) : IAs
 
         await firstUow.ExecuteAsync(_ =>
         {
-            loadedFirstInvite.Accept(firstFacility, bob.Id, now.AddMinutes(1));
+            loadedFirstInvite.Accept(firstFacility, bob, now.AddMinutes(1));
             return Task.FromResult(0);
         }, cancellationToken);
 
         var conflict = await Assert.ThrowsAsync<ConflictException>(() => secondUow.ExecuteAsync(_ =>
         {
-            loadedSecondInvite.Accept(secondFacility, bob.Id, now.AddMinutes(2));
+            loadedSecondInvite.Accept(secondFacility, bob, now.AddMinutes(2));
             return Task.FromResult(0);
         }, cancellationToken));
 
@@ -287,33 +283,5 @@ public sealed class FacilitiesIntegrationTests(SqlServerFixture sqlServer) : IAs
         var scope = _services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<CurrentUser>().Set(identity, userId);
         return scope;
-    }
-
-    private static ServiceProvider BuildServices(string connectionString)
-    {
-        var connection = new SqlConnectionStringBuilder(connectionString);
-        var user = connection.UserID;
-        var password = connection.Password;
-        connection.Remove("User ID");
-        connection.Remove("Password");
-
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Database:ConnectionString"] = connection.ConnectionString,
-                ["Database:Authentication"] = "Password",
-                ["Database:User"] = user,
-                ["Database:Password"] = password,
-                ["CommandResults:CurrentKeyId"] = "test",
-                ["CommandResults:Keys:test"] = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
-            })
-            .Build();
-
-        return new ServiceCollection()
-            .AddSingleton<IConfiguration>(configuration)
-            .AddLogging()
-            .AddApplication()
-            .AddInfrastructure()
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 }

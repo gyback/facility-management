@@ -32,6 +32,16 @@ public sealed class SqlServerFixture : IAsyncLifetime
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 
     /// <summary>
+    /// A connection string, with the container's credentials, for a database with a unique name
+    /// that does not exist yet.
+    /// </summary>
+    public string CreateConnectionString() =>
+        new SqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            InitialCatalog = $"test_{Guid.NewGuid():N}",
+        }.ConnectionString;
+
+    /// <summary>
     /// Creates an empty database with a unique name and applies <typeparamref name="TContext"/>'s
     /// migrations to it. Call it from a test class's <c>InitializeAsync</c>, which xUnit
     /// runs once per test, so every test gets its own schema and data.
@@ -42,10 +52,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         CancellationToken cancellationToken = default)
         where TContext : DbContext
     {
-        var connectionString = new SqlConnectionStringBuilder(_container.GetConnectionString())
-        {
-            InitialCatalog = $"test_{Guid.NewGuid():N}",
-        }.ConnectionString;
+        var connectionString = CreateConnectionString();
 
         var options = new DbContextOptionsBuilder<TContext>()
             .UseSqlServer(connectionString)
@@ -57,8 +64,9 @@ public sealed class SqlServerFixture : IAsyncLifetime
         {
             await using var context = database.CreateContext();
 
-            // The same call the migration entry point (#11) makes: it creates the database
-            // if it does not exist and applies every pending migration, never EnsureCreated.
+            // The same call the migrate operator command makes (DatabaseMigrator): it creates
+            // the database if it does not exist and applies every pending migration, never
+            // EnsureCreated.
             await context.Database.MigrateAsync(cancellationToken);
         }
         catch

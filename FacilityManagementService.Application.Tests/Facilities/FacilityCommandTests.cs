@@ -331,7 +331,7 @@ public sealed class FacilityCommandTests
     {
         var user = RegisterUser("Member");
         var (invitation, _) = facility.CreateInvitation(adminId, role, Now);
-        invitation.Accept(facility, user.Id, Now.AddMinutes(1));
+        invitation.Accept(facility, user, Now.AddMinutes(1));
         return user;
     }
 }

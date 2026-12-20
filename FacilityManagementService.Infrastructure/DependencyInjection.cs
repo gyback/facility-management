@@ -16,6 +16,7 @@ public static class DependencyInjection
 {
     /// <summary>
     /// Registers the database, <see cref="IUnitOfWork"/>, <see cref="IReadDbContext"/>,
+    /// <see cref="IDatabaseMigrator"/>,
     /// the aggregate repositories, <see cref="ICurrentUser"/>, <see cref="IUserIdentityLookup"/>
     /// and <see cref="TimeProvider.System"/> as the application clock.
     /// </summary>
@@ -49,6 +50,7 @@ public static class DependencyInjection
         services.TryAddScoped<IIdempotencyKeyLookup, IdempotencyKeyLookup>();
         services.TryAddScoped<IUnitOfWork, UnitOfWork>();
         services.TryAddScoped<IReadDbContext, ReadDbContext>();
+        services.TryAddScoped<IDatabaseMigrator, DatabaseMigrator>();
         services.TryAddScoped<IUserRepository, UserRepository>();
         services.TryAddScoped<IFacilityRepository, FacilityRepository>();
         services.TryAddScoped<IFacilityInvitationRepository, FacilityInvitationRepository>();

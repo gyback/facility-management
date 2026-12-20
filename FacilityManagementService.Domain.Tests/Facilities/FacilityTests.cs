@@ -162,8 +162,8 @@ public sealed class FacilityTests
     private static UserId AddMemberViaInvitation(Facility facility, UserId adminId, FacilityRole role)
     {
         var (invitation, _) = facility.CreateInvitation(adminId, role, Now);
-        var userId = UserId.New();
-        invitation.Accept(facility, userId, Now.AddMinutes(1));
-        return userId;
+        var user = User.Register("Member", "entra", $"subject-{Guid.NewGuid():N}");
+        invitation.Accept(facility, user, Now.AddMinutes(1));
+        return user.Id;
     }
 }
