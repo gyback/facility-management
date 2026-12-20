@@ -100,11 +100,11 @@ hand-written (ADR-0009). Restore the local `dotnet-ef` tool with
 dotnet ef migrations add <Name> --project FacilityManagementService.Infrastructure --startup-project FacilityManagementService.Infrastructure --output-dir Persistence/Migrations
 ```
 
-Creating migrations needs no database. To apply them by hand, add
-`database update --connection "<connection string with credentials>"`; in
-deployments they are applied by the migration entry point
-([#11](https://github.com/gyback/facility-management/issues/11)), never by
-the API on startup.
+Creating migrations needs no database. They are applied by the API image's
+`migrate` operator command (see the API README), which calls
+`IDatabaseMigrator`: it creates the database if needed and applies every
+pending migration with EF Core's `MigrateAsync`, never `EnsureCreated`. The
+API never migrates on startup.
 
 ## Tests
 
@@ -114,5 +114,7 @@ registrations, the strongly typed id conventions and a check that the model
 has no changes missing a migration.
 `FacilityManagementService.IntegrationTests` runs `UnitOfWork` against SQL
 Server (commit, rollback, the retry after a transient failure, and the
-translation of unique-index violations) and the strongly typed ids (saving,
-querying, nullable ids, and inserting a new child of a tracked parent).
+translation of unique-index violations), the strongly typed ids (saving,
+querying, nullable ids, and inserting a new child of a tracked parent), and
+`DatabaseMigrator` with the operator commands (creating and migrating a new
+database, the bootstrap, and granting and revoking `CanCreateFacilities`).
