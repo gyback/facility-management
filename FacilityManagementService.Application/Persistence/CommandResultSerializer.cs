@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using FacilityManagementService.Application.Messaging;
@@ -57,11 +58,19 @@ public static class CommandResultSerializer
         foreach (var derivedType in derivedTypes)
         {
             polymorphism.DerivedTypes.Add(
-                new JsonDerivedType(derivedType, derivedType.FullName ?? derivedType.Name));
+                new JsonDerivedType(derivedType, GetCode(derivedType)));
         }
 
         typeInfo.PolymorphismOptions = polymorphism;
     }
+
+    /// <summary>
+    /// The warning's <see cref="Warning.Code"/>, used as the type discriminator in stored
+    /// results. Unlike the CLR type name it survives renaming or moving the record, so markers
+    /// stored before a deploy still replay after it (ADR-0017, ADR-0019).
+    /// </summary>
+    private static string GetCode(Type warningType) =>
+        ((Warning)RuntimeHelpers.GetUninitializedObject(warningType)).Code;
 
     private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
     {
