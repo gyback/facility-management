@@ -90,13 +90,14 @@ internal sealed class ApiHost : IAsyncDisposable
 
     /// <summary>
     /// Creates a client that sends <paramref name="token"/>, by default a token for
-    /// <see cref="TestTokens.RegisteredSubject"/>.
+    /// <see cref="TestTokens.RegisteredSubject"/> issued now, so it does not expire during a long
+    /// test run as the process-wide <see cref="TestTokens.RegisteredUserToken"/> would.
     /// </summary>
     public HttpClient CreateClient(string? token = null)
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", token ?? TestTokens.RegisteredUserToken);
+            new AuthenticationHeaderValue("Bearer", token ?? TestTokens.Issue());
         return client;
     }
 
