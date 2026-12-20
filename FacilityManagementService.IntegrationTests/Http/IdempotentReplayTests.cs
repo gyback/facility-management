@@ -115,6 +115,7 @@ public sealed class IdempotentReplayTests(SqlServerFixture sqlServer) : IAsyncLi
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.Created, replay.StatusCode);
+        Assert.NotNull(first.Headers.Location);
         Assert.Equal(first.Headers.Location, replay.Headers.Location);
 
         var firstBody = await ReadBodyAsync(first);
