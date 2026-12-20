@@ -24,6 +24,8 @@ public sealed class ProgramTests : IAsyncLifetime
             .UseSetting("Database:Authentication", "Password")
             .UseSetting("Database:User", "user")
             .UseSetting("Database:Password", "password")
+            .UseSetting("CommandResults:CurrentKeyId", "test")
+            .UseSetting("CommandResults:Keys:test", "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")
             .UseSetting("Authentication:Authority", "https://auth.example.test")
             .UseSetting("Authentication:Audience", "facility-management-api")
             .UseSetting("Authentication:Provider", "entra")

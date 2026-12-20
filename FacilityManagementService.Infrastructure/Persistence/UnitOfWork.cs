@@ -11,6 +11,7 @@ namespace FacilityManagementService.Infrastructure.Persistence;
 internal sealed class UnitOfWork(
     AppDbContext context,
     IdempotencyContext idempotencyContext,
+    CommandResultProtector resultProtector,
     TimeProvider timeProvider) : IUnitOfWork
 {
     /// <inheritdoc />
@@ -128,7 +129,7 @@ internal sealed class UnitOfWork(
                 request.Scope,
                 request.Key,
                 request.Fingerprint,
-                CommandResultSerializer.Serialize(result),
+                resultProtector.Protect(request.Scope, request.Key, CommandResultSerializer.Serialize(result)),
                 now);
         }
 

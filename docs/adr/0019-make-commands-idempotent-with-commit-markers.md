@@ -76,7 +76,7 @@ Each committed command writes one row to `CommandMarkers`:
 | `Scope` | `nvarchar(360)`, `NOT NULL` | Partition of `Key`: `user:{UserId}`, `identity:{Provider}:{Subject}`, or `commit` |
 | `Key` | `nvarchar(64)`, `NOT NULL` | Lowercase hex SHA-256 of the client `Idempotency-Key` on `POST`, or a per-attempt version 7 GUID when no key applies |
 | `Fingerprint` | `nvarchar(64)`, `NULL` | Lowercase hex SHA-256 of the HTTP method, path, query string and raw body (`NULL` for `commit` scope) |
-| `ResultJson` | `nvarchar(max)`, `NULL` | JSON-serialised handler result `TResult` (`NULL` for `commit` scope) |
+| `ProtectedResult` | `nvarchar(max)`, `NULL` | JSON-serialised handler result `TResult`, encrypted (see below; `NULL` for `commit` scope) |
 | `CreatedAt` | `datetimeoffset`, `NOT NULL` | UTC timestamp when the command committed |
 | `ExpiresAt` | `datetimeoffset`, `NOT NULL` | UTC timestamp after which the marker may be deleted and its key reused |
 
@@ -90,11 +90,11 @@ Each committed command writes one row to `CommandMarkers`:
   case-uniform, so two keys that differ only in case stay distinct without an
   engine-specific collation name (ADR-0007).
 - When a command runs under an HTTP `POST` with an `Idempotency-Key`, `Scope`
-  and `Key` come from the request, `Fingerprint` and `ResultJson` are
+  and `Key` come from the request, `Fingerprint` and `ProtectedResult` are
   populated, and `ExpiresAt` is `CreatedAt + 24 hours` (ADR-0017).
 - When a command has no `Idempotency-Key` (`PUT`, `DELETE`, or a non-HTTP
   caller), `Scope` is `"commit"`, `Key` is a fresh version 7 GUID generated per
-  attempt, `Fingerprint` and `ResultJson` are `null`, and `ExpiresAt` is
+  attempt, `Fingerprint` and `ProtectedResult` are `null`, and `ExpiresAt` is
   `CreatedAt + 5 minutes` (long enough to outlast any execution-strategy retry
   window).
 
@@ -149,13 +149,13 @@ Each committed command writes one row to `CommandMarkers`:
     Unprocessable Content` with problem code `idempotency-key-reused`
     (ADR-0017) without invoking the endpoint.
   - If found with the **same `Fingerprint`**, the middleware places the stored
-    `ResultJson` into the scoped `IdempotencyContext` as a replay and invokes
+    result, decrypted by the lookup, into the scoped `IdempotencyContext` as a replay and invokes
     the endpoint.
   - If not found, the middleware places `(Scope, Key, Fingerprint)` into
     `IdempotencyContext` so `UnitOfWork` writes the marker in the command's
     transaction.
 - **Replay through `UnitOfWork`:** When `IdempotencyContext` holds a replayed
-  `ResultJson`, `UnitOfWork.ExecuteAsync<TResult>` deserialises `TResult` and
+  result, `UnitOfWork.ExecuteAsync<TResult>` deserialises `TResult` and
   returns it immediately without opening a transaction or calling the inner
   command handler. Validation and logging decorators still run cleanly, and
   the endpoint maps `TResult` to the exact same `TypedResults` status code,
@@ -166,6 +166,27 @@ Each committed command writes one row to `CommandMarkers`:
   `DomainRuleException`, `ConflictException`, or an unhandled exception) rolls
   back or never reaches `UnitOfWork`. A subsequent request with the same key
   runs the command afresh (ADR-0017).
+
+### Protecting stored results
+
+A stored result can carry a secret: `CreateFacilityInvitation` returns the raw
+invitation token, which the domain otherwise keeps only as a hash (ADR-0015).
+So `ProtectedResult` is never stored in plain text.
+
+- `UnitOfWork` serialises `TResult` and encrypts it with AES-256-GCM before
+  staging the marker; `IdempotencyKeyLookup` decrypts it, so the rest of the
+  pipeline only sees the JSON. The marker's `(Scope, Key)` is the associated
+  data, so a result only decrypts on its own row.
+- The key comes from configuration (`CommandResults:CurrentKeyId` and
+  `CommandResults:Keys:{id}`, 32 random bytes, base64), resolved from Key
+  Vault on Azure and from the `.env` file on the homelab (ADR-0007,
+  constraint 1). The host refuses to start without a valid current key.
+- The stored value is `{keyId}.{nonce}.{ciphertext}`, so the key can be
+  rotated: add the new key, make it current, and remove the old one once the
+  idempotency key lifetime (24 hours) has passed.
+- A stored result that cannot be decrypted, because its key was removed too
+  early, fails the replay with `500` rather than running the committed
+  command again.
 
 ### Marker cleanup
 
@@ -191,7 +212,7 @@ Each committed command writes one row to `CommandMarkers`:
   `verifySucceeded` and later HTTP replays; non-nullable `(Scope, Key)` primary
   key avoids engine-specific filtered unique indexes (ADR-0007).
 - Cons: Rows for `PUT`/`DELETE` (`Scope = "commit"`) leave `Fingerprint` and
-  `ResultJson` as `NULL`.
+  `ProtectedResult` as `NULL`.
 
 #### Option 2: Separate `CommitMarkers` and `IdempotencyKeys` tables
 
@@ -223,6 +244,32 @@ Each committed command writes one row to `CommandMarkers`:
   transaction requires either moving transaction management into HTTP
   middleware (breaking ADR-0011 and ADR-0014) or a second database write after
   commit that can itself fail after the command committed.
+
+### How stored results are protected
+
+#### Option 1: AES-GCM with a key from configuration (chosen)
+
+- Pros: Fits ADR-0007 as is: a secret resolved through `IConfiguration` on
+  both targets, no new store and no state in the container; a few lines of
+  framework cryptography with no extra packages; the key id in each value
+  allows rotation.
+- Cons: Key rotation is a manual configuration change; the key is one more
+  secret to provision per environment.
+
+#### Option 2: ASP.NET Core Data Protection
+
+- Pros: Automatic key generation and rotation.
+- Cons: Needs a persisted key ring outside the database (Blob Storage and Key
+  Vault on Azure, a volume on the homelab), which is a new store requiring its
+  own ADR (ADR-0007, constraint 2) and Terraform; with the default ephemeral
+  key ring, results stored before a scale-to-zero restart could not be
+  replayed.
+
+#### Option 3: Store results in plain text
+
+- Pros: Simplest.
+- Cons: Anyone who can read the database or a backup could accept a pending
+  invitation for 24 hours, undoing ADR-0015's decision to store tokens hashed.
 
 ### Concurrent in-flight requests with the same `Idempotency-Key`
 
@@ -293,6 +340,10 @@ Each committed command writes one row to `CommandMarkers`:
   purge the rest in a bounded batch after commit.
 - Every command result type `TResult` (and any new `Warning` subtype) must be
   serialisable by `CommandResultSerializer`.
+- Every environment needs a `CommandResults` key as a secret, and a key must
+  stay configured for 24 hours after it stops being current. Removing it
+  earlier makes replays of results stored under it fail with `500` until they
+  expire.
 - In-flight detection via `InFlightIdempotencyKeys` is per-process; if the app
   ever scales out to multiple replicas, two simultaneous requests with the
   same key on different replicas can both run until `SaveChangesAsync`, where

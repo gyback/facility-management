@@ -215,7 +215,8 @@ ignore the header. Testing a `POST` by hand therefore needs the header, e.g.
   string and raw request body.
 - When a `POST` command commits, `UnitOfWork` writes a `CommandMarker` row in
   the same transaction with a 24-hour expiry and the serialised command
-  result. Failed commands leave no marker, so retrying after an error runs the
+  result, encrypted with the `CommandResults` key (see the Infrastructure
+  README). Failed commands leave no marker, so retrying after an error runs the
   command again.
 - A retry with the same key and fingerprint replays the committed command
   result through the endpoint (same status code, `Location` header and

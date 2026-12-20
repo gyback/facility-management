@@ -19,14 +19,14 @@ internal sealed class CommandMarker
         string scope,
         string key,
         string? fingerprint,
-        string? resultJson,
+        string? protectedResult,
         DateTimeOffset createdAt,
         DateTimeOffset expiresAt)
     {
         Scope = scope;
         Key = key;
         Fingerprint = fingerprint;
-        ResultJson = resultJson;
+        ProtectedResult = protectedResult;
         CreatedAt = createdAt;
         ExpiresAt = expiresAt;
     }
@@ -44,7 +44,11 @@ internal sealed class CommandMarker
 
     public string? Fingerprint { get; private set; }
 
-    public string? ResultJson { get; private set; }
+    /// <summary>
+    /// The handler result, serialised and then encrypted by <see cref="CommandResultProtector"/>;
+    /// <see langword="null"/> for commit-verification markers.
+    /// </summary>
+    public string? ProtectedResult { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -54,13 +58,13 @@ internal sealed class CommandMarker
         string scope,
         string key,
         string fingerprint,
-        string resultJson,
+        string protectedResult,
         DateTimeOffset now) =>
         new(
             scope,
             key,
             fingerprint,
-            resultJson,
+            protectedResult,
             now,
             now.Add(IdempotencyKeyLifetime));
 
@@ -71,7 +75,7 @@ internal sealed class CommandMarker
             CommitScope,
             key,
             fingerprint: null,
-            resultJson: null,
+            protectedResult: null,
             now,
             now.Add(CommitMarkerLifetime));
 }

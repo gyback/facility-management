@@ -167,7 +167,7 @@ namespace FacilityManagementService.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
-                    b.Property<string>("ResultJson")
+                    b.Property<string>("ProtectedResult")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Scope", "Key")

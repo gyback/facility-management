@@ -246,6 +246,37 @@ public sealed class UnitOfWorkTests(SqlServerFixture sqlServer) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_stored_result_is_encrypted_at_rest_and_decrypted_by_the_lookup()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string secret = "raw-invitation-token";
+
+        await using (var firstScope = _services.CreateAsyncScope())
+        {
+            var idempotency = firstScope.ServiceProvider.GetRequiredService<IdempotencyContext>();
+            var unitOfWork = firstScope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+            idempotency.SetRequest("user:42", "key-secret", "fingerprint-secret");
+            await unitOfWork.ExecuteAsync(_ => Task.FromResult(secret), ct);
+        }
+
+        await using var secondScope = _services.CreateAsyncScope();
+        var context = secondScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var marker = await context.Set<CommandMarker>()
+            .AsNoTracking()
+            .SingleAsync(m => m.Scope == "user:42" && m.Key == "key-secret", ct);
+
+        Assert.NotNull(marker.ProtectedResult);
+        Assert.DoesNotContain(secret, marker.ProtectedResult);
+
+        var stored = await secondScope.ServiceProvider.GetRequiredService<IIdempotencyKeyLookup>()
+            .FindAsync("user:42", "key-secret", ct);
+
+        Assert.NotNull(stored);
+        Assert.Equal(secret, CommandResultSerializer.Deserialize<string>(stored.ResultJson));
+    }
+
+    [Fact]
     public async Task Expired_markers_are_deleted_when_a_command_runs_so_expired_keys_can_be_reused()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -437,6 +468,8 @@ public sealed class UnitOfWorkTests(SqlServerFixture sqlServer) : IAsyncLifetime
                 ["Database:Authentication"] = "Password",
                 ["Database:User"] = user,
                 ["Database:Password"] = password,
+                ["CommandResults:CurrentKeyId"] = "test",
+                ["CommandResults:Keys:test"] = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
             })
             .Build();
 

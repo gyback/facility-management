@@ -7,8 +7,8 @@ using FacilityManagementService.Application.Messaging;
 namespace FacilityManagementService.Application.Persistence;
 
 /// <summary>
-/// Serialises and deserialises command handler results (<c>TResult</c>) stored in
-/// <c>CommandMarkers.ResultJson</c> for <c>Idempotency-Key</c> replay (ADR-0017, ADR-0019).
+/// Serialises and deserialises command handler results (<c>TResult</c>) stored, encrypted, in
+/// <c>CommandMarkers.ProtectedResult</c> for <c>Idempotency-Key</c> replay (ADR-0017, ADR-0019).
 /// </summary>
 public static class CommandResultSerializer
 {

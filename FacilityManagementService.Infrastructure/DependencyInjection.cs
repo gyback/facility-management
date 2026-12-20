@@ -31,6 +31,13 @@ public static class DependencyInjection
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>());
 
+        services.AddOptions<CommandResultProtectionOptions>()
+            .BindConfiguration(CommandResultProtectionOptions.SectionName)
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<CommandResultProtectionOptions>, CommandResultProtectionOptionsValidator>());
+        services.TryAddSingleton<CommandResultProtector>();
+
         services.AddDbContext<AppDbContext>((provider, options) =>
             options.UseSqlServer(
                 provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.BuildConnectionString(),
