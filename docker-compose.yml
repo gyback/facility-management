@@ -1,0 +1,109 @@
+# The homelab staging stack and the local development stack (ADR-0006, ADR-0008, ADR-0015).
+# Usage, variables and the staging setup: docs/docker-compose.md.
+name: facility-management
+
+x-api-image: &api-image ${API_IMAGE:-ghcr.io/gyback/facility-management/api:latest}
+
+# Settings shared by the api and migrate containers. Any other API setting (Section__Key=value),
+# including the CommandResults keys, goes in .env and reaches both containers through env_file.
+# The values below take precedence over the same keys in .env.
+x-api-environment: &api-environment
+  ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Staging}
+  Database__ConnectionString: Server=db,1433;Database=FacilityManagement;Encrypt=True;TrustServerCertificate=True
+  Database__Authentication: Password
+  Database__User: sa
+  Database__Password: ${DB_SA_PASSWORD:?Set DB_SA_PASSWORD in .env (see .env.example)}
+
+x-api-env-file: &api-env-file
+  - path: .env
+    required: false
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${DB_SA_PASSWORD:?Set DB_SA_PASSWORD in .env (see .env.example)}
+    ports:
+      # Loopback only by default: the API container reaches the database over the Compose network.
+      - ${DB_BIND_ADDRESS:-127.0.0.1}:${DB_PORT:-1433}:1433
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  # Mock OpenID Connect server (ADR-0015). It builds the token's issuer from the host the caller
+  # used, so the browser and the api container must both reach it as http://OIDC_HOST:OIDC_PORT.
+  oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:8.1.0
+    environment:
+      # Every token from the "default" issuer gets the API's audience; the login page sets the subject.
+      JSON_CONFIG: >-
+        {
+          "interactiveLogin": true,
+          "tokenCallbacks": [
+            {
+              "issuerId": "default",
+              "requestMappings": [
+                {
+                  "requestParam": "grant_type",
+                  "match": "*",
+                  "claims": { "aud": ["${OIDC_AUDIENCE:-facility-management-api}"] }
+                }
+              ]
+            }
+          ]
+        }
+    ports:
+      - ${OIDC_PORT:-8080}:8080
+    healthcheck:
+      test: wget -q -O /dev/null http://localhost:8080/isalive
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  # One-shot: creates the database if needed and applies pending migrations (ADR-0007, ADR-0009).
+  migrate:
+    image: *api-image
+    command: ["migrate"]
+    environment: *api-environment
+    env_file: *api-env-file
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: *api-image
+    environment:
+      <<: *api-environment
+      Authentication__Authority: http://${OIDC_HOST:-oidc.localhost}:${OIDC_PORT:-8080}/default
+      Authentication__Audience: ${OIDC_AUDIENCE:-facility-management-api}
+      Authentication__Provider: mock
+      Authentication__SubjectClaim: sub
+    env_file: *api-env-file
+    extra_hosts:
+      # Lets the API fetch the mock's metadata through the host's published port, under the same
+      # name the browser uses, so the issuer in the metadata matches the issuer in the tokens.
+      - ${OIDC_HOST:-oidc.localhost}:host-gateway
+    ports:
+      - ${API_PORT:-5102}:8080
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      oidc:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # The web frontend joins this stack once it has an image (ADR-0006, #88).
+
+volumes:
+  db-data:

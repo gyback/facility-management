@@ -220,9 +220,19 @@ jobs:
     environment: staging
     env:
       API_IMAGE: ${{ needs.build.outputs.image-ref }}
+      # The stack's .env lives on the runner host, outside the checkout, which is cleaned on every run.
+      STAGING_ENV_FILE: ${{ vars.STAGING_ENV_FILE || '/srv/facility-management/staging.env' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Link the staging environment file
+        run: |
+          if [ ! -f "$STAGING_ENV_FILE" ]; then
+            echo "::error::$STAGING_ENV_FILE not found on the runner. Create it from .env.example (docs/docker-compose.md)."
+            exit 1
+          fi
+          ln -sf "$STAGING_ENV_FILE" .env
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
@@ -235,11 +245,7 @@ jobs:
         run: docker compose pull
 
       - name: Run database migrations
-        # Runs the one-shot migration service once defined in docker-compose.yml (#11, #12).
-        run: |
-          if docker compose config --services | grep -qx "migrate"; then
-            docker compose run --rm migrate
-          fi
+        run: docker compose run --rm migrate
 
       - name: Update staging stack
         run: docker compose up -d --remove-orphans
