@@ -102,8 +102,14 @@ internal sealed class ApiHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await _factory.DisposeAsync();
-        await Database.DisposeAsync();
+        try
+        {
+            await _factory.DisposeAsync();
+        }
+        finally
+        {
+            await Database.DisposeAsync();
+        }
     }
 
     private static void Configure(IWebHostBuilder host, string connectionString)
