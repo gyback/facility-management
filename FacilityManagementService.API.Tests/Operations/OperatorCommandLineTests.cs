@@ -7,6 +7,8 @@ public sealed class OperatorCommandLineTests
 {
     [Theory]
     [InlineData("help")]
+    [InlineData("--help")]
+    [InlineData("-h")]
     [InlineData("migrate")]
     [InlineData("bootstrap")]
     [InlineData("grant-facility-creation")]
@@ -32,6 +34,8 @@ public sealed class OperatorCommandLineTests
         var userId = UserId.New();
 
         Assert.Equal(new OperatorCommand.Help(), OperatorCommandLine.Parse(["help"]));
+        Assert.Equal(new OperatorCommand.Help(), OperatorCommandLine.Parse(["--help"]));
+        Assert.Equal(new OperatorCommand.Help(), OperatorCommandLine.Parse(["-h"]));
         Assert.Equal(new OperatorCommand.Migrate(), OperatorCommandLine.Parse(["migrate"]));
         Assert.Equal(
             new OperatorCommand.Bootstrap("Lake Cabin", 12),

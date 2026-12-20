@@ -46,7 +46,7 @@ internal static class OperatorCommandLine
           revoke-facility-creation --user <user-id>
               Stop a user from creating facilities. Facilities they created are kept.
 
-          help
+          help (or --help, -h)
               Show this help.
 
         Exit codes: 0 success, 1 failure, 2 invalid command line.
@@ -56,9 +56,17 @@ internal static class OperatorCommandLine
     /// Whether <paramref name="args"/> start with an operator command, rather than being
     /// arguments for the API host.
     /// </summary>
+    /// <remarks>
+    /// <c>--help</c> and <c>-h</c> are aliases of <see cref="HelpCommand"/>: the API host gives
+    /// them no meaning, and without them an operator reaching for the usual spelling would start
+    /// the API instead.
+    /// </remarks>
     public static bool IsOperatorCommand(IReadOnlyList<string> args) =>
-        args.Count > 0 && args[0] is HelpCommand or MigrateCommand or BootstrapCommand
+        args.Count > 0 && Normalize(args[0]) is HelpCommand or MigrateCommand or BootstrapCommand
             or GrantFacilityCreationCommand or RevokeFacilityCreationCommand;
+
+    private static string Normalize(string command) =>
+        command is "--help" or "-h" ? HelpCommand : command;
 
     /// <summary>
     /// Parses <paramref name="args"/>, whose first argument is an operator command.
@@ -71,7 +79,7 @@ internal static class OperatorCommandLine
             throw new OperatorUsageException("No operator command was given.");
         }
 
-        var command = args[0];
+        var command = Normalize(args[0]);
         var options = ParseOptions(command, args.Skip(1).ToList());
 
         return command switch
