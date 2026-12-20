@@ -34,6 +34,11 @@ set there, for example `Cors__AllowedOrigins__0`. The database connection and
 the `Authentication` settings come from the Compose file and take precedence
 over `.env`.
 
+Compose expands `$` in every `.env` value, even inside double quotes, so an
+unquoted `DB_SA_PASSWORD=Ab1$xyz` reaches the containers as `Ab1` (with a
+warning that `xyz` is not set). Wrap a value that contains `$` in single
+quotes: `DB_SA_PASSWORD='Ab1$xyz'`.
+
 ### The mock OIDC server's address
 
 The mock builds each token's issuer (`iss`) from the host name and port the
