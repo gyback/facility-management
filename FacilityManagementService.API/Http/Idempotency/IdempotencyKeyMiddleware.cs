@@ -72,6 +72,7 @@ internal sealed partial class IdempotencyKeyMiddleware(
         }
 
         var scope = GetScope(context, endpoint, currentUser);
+        key = HashKey(key);
         var fingerprint = await ComputeFingerprintAsync(context.Request, context.RequestAborted);
 
         if (!inFlight.TryAcquire(scope, key))
@@ -154,6 +155,15 @@ internal sealed partial class IdempotencyKeyMiddleware(
 
         return "anonymous";
     }
+
+    /// <summary>
+    /// Stores the key as the lowercase hex SHA-256 of its exact bytes. The key is an opaque
+    /// string (ADR-0017), but <c>CommandMarkers</c> uses the database's default collation, which
+    /// is case-insensitive on SQL Server; hashing keeps two keys that differ only in case apart
+    /// without engine-specific collation names (ADR-0007, ADR-0019).
+    /// </summary>
+    internal static string HashKey(string key) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(key)));
 
     private static async Task<string> ComputeFingerprintAsync(
         HttpRequest request,

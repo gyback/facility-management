@@ -248,6 +248,26 @@ public sealed class IdempotencyKeyMiddlewareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Keys_that_differ_only_in_case_are_stored_as_different_case_insensitive_safe_keys()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        using var lower = await _client.SendAsync(Post("case-key", new ThingPayload("Sauna")), ct);
+        using var upper = await _client.SendAsync(Post("CASE-KEY", new ThingPayload("Sauna")), ct);
+
+        Assert.Equal(HttpStatusCode.Created, lower.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, upper.StatusCode);
+        Assert.Equal(2, _createCount);
+
+        // CommandMarkers compares keys under the database's case-insensitive collation, so the
+        // stored key must already be case-uniform.
+        var storedKeys = _store.Keys;
+        Assert.Equal(2, storedKeys.Count);
+        Assert.All(storedKeys, key => Assert.Matches("^[0-9a-f]{64}$", key));
+        Assert.NotEqual(storedKeys[0], storedKeys[1], StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task An_endpoint_for_unregistered_users_scopes_keys_by_identity_even_after_the_identity_is_linked()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -326,6 +346,8 @@ public sealed class IdempotencyKeyMiddlewareTests : IAsyncLifetime
     private sealed class FakeIdempotencyStore : IIdempotencyKeyLookup
     {
         private readonly ConcurrentDictionary<(string Scope, string Key), StoredIdempotencyKey> _entries = new();
+
+        public IReadOnlyList<string> Keys => _entries.Keys.Select(entry => entry.Key).ToArray();
 
         public Task<StoredIdempotencyKey?> FindAsync(
             string scope,

@@ -74,7 +74,7 @@ Each committed command writes one row to `CommandMarkers`:
 | Column | Type | Purpose |
 |---|---|---|
 | `Scope` | `nvarchar(360)`, `NOT NULL` | Partition of `Key`: `user:{UserId}`, `identity:{Provider}:{Subject}`, or `commit` |
-| `Key` | `nvarchar(64)`, `NOT NULL` | Client `Idempotency-Key` on `POST`, or a per-attempt version 7 GUID when no key applies |
+| `Key` | `nvarchar(64)`, `NOT NULL` | Lowercase hex SHA-256 of the client `Idempotency-Key` on `POST`, or a per-attempt version 7 GUID when no key applies |
 | `Fingerprint` | `nvarchar(64)`, `NULL` | Lowercase hex SHA-256 of the HTTP method, path, query string and raw body (`NULL` for `commit` scope) |
 | `ResultJson` | `nvarchar(max)`, `NULL` | JSON-serialised handler result `TResult` (`NULL` for `commit` scope) |
 | `CreatedAt` | `datetimeoffset`, `NOT NULL` | UTC timestamp when the command committed |
@@ -84,6 +84,11 @@ Each committed command writes one row to `CommandMarkers`:
   `ExpiresAt` is indexed (`IX_CommandMarkers_ExpiresAt`). Because both key
   columns are non-null for every marker, uniqueness needs no filtered index
   and generates engine-neutral migrations (ADR-0007, ADR-0009).
+- The client key is stored hashed because the key is an opaque, case-sensitive
+  string (ADR-0017) while `CommandMarkers` uses the database's default
+  collation, which is case-insensitive on SQL Server. A lowercase hex hash is
+  case-uniform, so two keys that differ only in case stay distinct without an
+  engine-specific collation name (ADR-0007).
 - When a command runs under an HTTP `POST` with an `Idempotency-Key`, `Scope`
   and `Key` come from the request, `Fingerprint` and `ResultJson` are
   populated, and `ExpiresAt` is `CreatedAt + 24 hours` (ADR-0017).
