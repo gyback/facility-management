@@ -10,8 +10,12 @@ namespace FacilityManagementService.Domain.Rules;
 public static class RuleCodes
 {
     public const string AlreadyFacilityMember = "already-facility-member";
+    public const string CommentDeleted = "comment-deleted";
+    public const string CommentThreadDeleted = "comment-thread-deleted";
+    public const string ExclusiveStayOverlaps = "exclusive-stay-overlaps";
     public const string InvitationExpired = "invitation-expired";
     public const string LastFacilityAdministrator = "last-facility-administrator";
+    public const string StayDeleted = "stay-deleted";
 
     /// <summary>Every code declared in this class.</summary>
     public static IReadOnlyCollection<string> All { get; } = typeof(RuleCodes)

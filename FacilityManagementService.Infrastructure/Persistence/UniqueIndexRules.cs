@@ -14,12 +14,14 @@ namespace FacilityManagementService.Infrastructure.Persistence;
 /// </remarks>
 internal static class UniqueIndexRules
 {
+    public const string ExclusiveNightsPrimaryKey = "PK_ExclusiveNights";
     public const string FacilityMembersPrimaryKey = "PK_FacilityMembers";
 
     /// <summary>Index name to <see cref="RuleCodes"/> constant.</summary>
     internal static readonly IReadOnlyDictionary<string, string> RuleCodeByIndexName =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            [ExclusiveNightsPrimaryKey] = RuleCodes.ExclusiveStayOverlaps,
             [FacilityMembersPrimaryKey] = RuleCodes.AlreadyFacilityMember,
         };
 

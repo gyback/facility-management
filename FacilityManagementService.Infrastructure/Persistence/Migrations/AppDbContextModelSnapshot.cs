@@ -22,6 +22,157 @@ namespace FacilityManagementService.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("FacilityManagementService.Domain.Bookings.ExclusiveNight", b =>
+                {
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Night")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("StayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("FacilityId", "Night")
+                        .HasName("PK_ExclusiveNights");
+
+                    b.HasIndex("StayId");
+
+                    b.ToTable("ExclusiveNights", (string)null);
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Bookings.Stay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Arrival")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("CommentThreadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Departure")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsExclusive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PartySize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommentThreadId")
+                        .IsUnique();
+
+                    b.HasIndex("DeletedByUserId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("FacilityId", "Arrival", "Departure");
+
+                    b.ToTable("Stays", (string)null);
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Comments.Comment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("PostedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("PreviousVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ThreadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("DeletedByUserId");
+
+                    b.HasIndex("ThreadId", "PostedAt");
+
+                    b.HasIndex(new[] { "PreviousVersionId" }, "IX_Comments_PreviousVersionId_Current")
+                        .IsUnique()
+                        .HasFilter("[PreviousVersionId] IS NOT NULL AND [SupersededAt] IS NULL");
+
+                    b.HasIndex(new[] { "PreviousVersionId" }, "IX_Comments_PreviousVersionId_Superseded")
+                        .IsUnique()
+                        .HasFilter("[PreviousVersionId] IS NOT NULL AND [SupersededAt] IS NOT NULL");
+
+                    b.ToTable("Comments", (string)null);
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Comments.CommentThread", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeletedByUserId");
+
+                    b.ToTable("CommentThreads", (string)null);
+                });
+
             modelBuilder.Entity("FacilityManagementService.Domain.Facilities.Facility", b =>
                 {
                     b.Property<Guid>("Id")
@@ -182,6 +333,80 @@ namespace FacilityManagementService.Infrastructure.Persistence.Migrations
                     b.ToTable("CommandMarkers", (string)null);
                 });
 
+            modelBuilder.Entity("FacilityManagementService.Domain.Bookings.ExclusiveNight", b =>
+                {
+                    b.HasOne("FacilityManagementService.Domain.Facilities.Facility", null)
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("FacilityManagementService.Domain.Bookings.Stay", null)
+                        .WithMany("ExclusiveNights")
+                        .HasForeignKey("StayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Bookings.Stay", b =>
+                {
+                    b.HasOne("FacilityManagementService.Domain.Comments.CommentThread", null)
+                        .WithOne()
+                        .HasForeignKey("FacilityManagementService.Domain.Bookings.Stay", "CommentThreadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FacilityManagementService.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FacilityManagementService.Domain.Facilities.Facility", null)
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FacilityManagementService.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Comments.Comment", b =>
+                {
+                    b.HasOne("FacilityManagementService.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FacilityManagementService.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FacilityManagementService.Domain.Comments.Comment", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FacilityManagementService.Domain.Comments.CommentThread", null)
+                        .WithMany("Comments")
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Comments.CommentThread", b =>
+                {
+                    b.HasOne("FacilityManagementService.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("FacilityManagementService.Domain.Facilities.FacilityInvitation", b =>
                 {
                     b.HasOne("FacilityManagementService.Domain.Users.User", null)
@@ -223,6 +448,16 @@ namespace FacilityManagementService.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Bookings.Stay", b =>
+                {
+                    b.Navigation("ExclusiveNights");
+                });
+
+            modelBuilder.Entity("FacilityManagementService.Domain.Comments.CommentThread", b =>
+                {
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("FacilityManagementService.Domain.Facilities.Facility", b =>

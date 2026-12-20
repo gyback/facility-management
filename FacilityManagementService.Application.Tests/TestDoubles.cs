@@ -1,7 +1,11 @@
+using FacilityManagementService.Application.Bookings;
+using FacilityManagementService.Application.Comments;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Persistence;
 using FacilityManagementService.Application.Users;
 using FacilityManagementService.Application.Validation;
+using FacilityManagementService.Domain.Bookings;
+using FacilityManagementService.Domain.Comments;
 using FacilityManagementService.Domain.Facilities;
 using FacilityManagementService.Domain.Users;
 
@@ -99,8 +103,45 @@ internal sealed class ManualTimeProvider(DateTimeOffset utcNow) : TimeProvider
     public override DateTimeOffset GetUtcNow() => utcNow;
 }
 
+internal sealed class FakeStayRepository : IStayRepository
+{
+    private readonly Dictionary<StayId, Stay> _stays = [];
+
+    public IReadOnlyCollection<Stay> All => _stays.Values;
+
+    public Task<Stay?> GetAsync(StayId id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_stays.GetValueOrDefault(id));
+
+    public Task<IReadOnlyList<Stay>> ListOverlappingAsync(
+        FacilityId facilityId,
+        DateOnly arrival,
+        DateOnly departure,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Stay>>(_stays.Values
+            .Where(stay => stay.FacilityId == facilityId && !stay.IsDeleted && stay.Overlaps(arrival, departure))
+            .ToList());
+
+    public void Add(Stay stay) => _stays[stay.Id] = stay;
+}
+
+internal sealed class FakeCommentThreadRepository : ICommentThreadRepository
+{
+    private readonly Dictionary<CommentThreadId, CommentThread> _threads = [];
+
+    public IReadOnlyCollection<CommentThread> All => _threads.Values;
+
+    public Task<CommentThread?> GetAsync(CommentThreadId id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_threads.GetValueOrDefault(id));
+
+    public void Add(CommentThread thread) => _threads[thread.Id] = thread;
+}
+
 internal sealed class EmptyReadDbContext : IReadDbContext
 {
+    public IQueryable<CommentThread> CommentThreads => Enumerable.Empty<CommentThread>().AsQueryable();
+
+    public IQueryable<Stay> Stays => Enumerable.Empty<Stay>().AsQueryable();
+
     public IQueryable<Facility> Facilities => Enumerable.Empty<Facility>().AsQueryable();
 
     public IQueryable<FacilityInvitation> FacilityInvitations =>

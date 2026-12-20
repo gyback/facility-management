@@ -365,6 +365,21 @@ again.
 
 `409`. The caller is already a member of the facility.
 
+#### comment-deleted
+
+`409`. The comment is deleted: it cannot be edited, and only moderators may
+read its versions.
+
+#### comment-thread-deleted
+
+`409`. The comment thread was deleted together with what it belongs to, such
+as a stay, and accepts no new comments, edits or deletes.
+
+#### exclusive-stay-overlaps
+
+`409`. The stay would share a night with another stay, and one of them is
+exclusive. `nights`: the shared nights, as `yyyy-MM-dd`.
+
 #### invitation-expired
 
 `409`. The facility invitation has expired. Ask a facility administrator for a
@@ -375,6 +390,11 @@ new invitation.
 `409`. The facility must keep at least one administrator; the last
 administrator cannot be removed or given another role.
 
+#### stay-deleted
+
+`409`. The stay is deleted and cannot be changed. Only its facility's
+administrators still see it.
+
 #### internal-error
 
 `500`. Anything else. Outside Development, `detail` reveals nothing about
@@ -382,8 +402,15 @@ the cause; use `traceId` to find it in the telemetry.
 
 ### Warnings
 
-None yet. The capacity warning comes with the booking feature
-([#8](https://github.com/gyback/facility-management/issues/8)).
+The `code` of each warning in a command response, with the fields it
+carries besides `message`.
+
+#### capacity-exceeded
+
+The stay was saved, but on some nights the party sizes of all stays,
+tentative ones included, add up to more than the facility's capacity.
+`nights`: those nights, as `yyyy-MM-dd`; `capacity`: the facility's capacity
+in people.
 
 ### Validation codes
 
@@ -404,5 +431,5 @@ The value is outside the allowed range. `minimum` and `maximum`: the bounds.
 
 #### must-be-after
 
-The value must be after another property's value, e.g. a stay's end after
-its start. `otherProperty`: the camelCase name of the other property.
+The value must be after another property's value, e.g. a stay's departure
+after its arrival. `otherProperty`: the camelCase name of the other property.
