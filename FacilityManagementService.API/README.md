@@ -378,7 +378,10 @@ as a stay, and accepts no new comments, edits or deletes.
 #### exclusive-stay-overlaps
 
 `409`. The stay would share a night with another stay, and one of them is
-exclusive. `nights`: the shared nights, as `yyyy-MM-dd`.
+exclusive. `nights`: the shared nights, as `yyyy-MM-dd`, when the server's own
+check found the overlap. When a concurrent request booked the same nights first,
+the database's exclusive-nights key rejects the change and the problem has the same
+code without `nights`; reload the calendar to see the stays.
 
 #### invitation-expired
 
