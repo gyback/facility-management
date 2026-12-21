@@ -73,7 +73,7 @@ public static class CommentThreadReader
             throw new CommentDeletedException();
         }
 
-        return Versions(comment, rows);
+        return Versions(comment, rows.ToDictionary(row => row.Id));
     }
 
     /// <summary>
@@ -105,6 +105,8 @@ public static class CommentThreadReader
 
         var names = await LoadDisplayNamesAsync(dbContext, userIds, cancellationToken);
 
+        var rowsById = rows.ToDictionary(row => row.Id);
+
         var comments = Current(rows)
             .Select(row => new ModeratedComment(
                 row.Id,
@@ -115,7 +117,7 @@ public static class CommentThreadReader
                 row.DeletedAt,
                 row.DeletedByUserId,
                 row.DeletedByUserId is { } deletedBy ? names[deletedBy] : null,
-                Versions(row, rows)))
+                Versions(row, rowsById)))
             .ToArray();
 
         return new ModeratedCommentThread(
@@ -169,9 +171,8 @@ public static class CommentThreadReader
             .ThenBy(row => row.Id.Value);
 
     /// <summary>Walks the version chain from <paramref name="current"/> to the first version.</summary>
-    private static CommentVersion[] Versions(Row current, IEnumerable<Row> rows)
+    private static CommentVersion[] Versions(Row current, IReadOnlyDictionary<CommentId, Row> byId)
     {
-        var byId = rows.ToDictionary(row => row.Id);
         var versions = new List<CommentVersion>();
 
         for (Row? version = current; version is not null;)
