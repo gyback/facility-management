@@ -106,11 +106,21 @@ internal sealed class ManualTimeProvider(DateTimeOffset utcNow) : TimeProvider
 internal sealed class FakeStayRepository : IStayRepository
 {
     private readonly Dictionary<StayId, Stay> _stays = [];
+    private readonly List<FacilityId> _schedulingLocks = [];
 
     public IReadOnlyCollection<Stay> All => _stays.Values;
 
+    /// <summary>The facility of every <see cref="LockSchedulingAsync"/> call, in order.</summary>
+    public IReadOnlyList<FacilityId> SchedulingLocks => _schedulingLocks;
+
     public Task<Stay?> GetAsync(StayId id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_stays.GetValueOrDefault(id));
+
+    public Task LockSchedulingAsync(FacilityId facilityId, CancellationToken cancellationToken = default)
+    {
+        _schedulingLocks.Add(facilityId);
+        return Task.CompletedTask;
+    }
 
     public Task<IReadOnlyList<Stay>> ListOverlappingAsync(
         FacilityId facilityId,

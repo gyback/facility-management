@@ -72,6 +72,7 @@ public sealed class StayCommandTests
             _fixture.BookAsync(_fixture.Member, arrivalOffset: 0, nights: 3, isExclusive: true));
 
         Assert.Equal([July10.AddDays(1)], exception.Nights);
+        Assert.Equal([_fixture.Facility.Id, _fixture.Facility.Id], _fixture.Stays.SchedulingLocks);
         Assert.Single(_fixture.Stays.All);
         Assert.Single(_fixture.Threads.All);
     }
@@ -96,8 +97,11 @@ public sealed class StayCommandTests
         var stay = await _fixture.BookAsync(_fixture.Member);
         var handler = new RescheduleStayHandler(_fixture.As(_fixture.Member), _fixture.Facilities, _fixture.Stays);
 
+        var locks = _fixture.Stays.SchedulingLocks.Count;
+
         await Assert.ThrowsAsync<ExclusiveStayOverlapsException>(() =>
             handler.HandleAsync(new RescheduleStay(stay.Id, July10.AddDays(4), July10.AddDays(6)), Token));
+        Assert.Equal(locks + 1, _fixture.Stays.SchedulingLocks.Count);
     }
 
     [Fact]
@@ -150,6 +154,11 @@ public sealed class StayCommandTests
         var alone = await _fixture.BookAsync(_fixture.Member, arrivalOffset: 10);
         await handler.HandleAsync(new SetStayExclusive(alone.Id, true), Token);
         Assert.Equal(2, alone.ExclusiveNights.Count);
+
+        // Turning exclusivity off cannot overlap anything, so it takes no scheduling lock.
+        var locks = _fixture.Stays.SchedulingLocks.Count;
+        await handler.HandleAsync(new SetStayExclusive(alone.Id, false), Token);
+        Assert.Equal(locks, _fixture.Stays.SchedulingLocks.Count);
     }
 
     [Fact]

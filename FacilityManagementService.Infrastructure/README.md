@@ -25,6 +25,12 @@ name the index explicitly with `HasDatabaseName(...)` and map that name to
 the rule's `RuleCodes` constant in `UniqueIndexRules`. An index not in the
 map gives the generic `conflict` problem.
 
+A rule an index cannot express needs a lock instead. Only exclusive stays have
+exclusive-nights rows, so the key cannot keep a non-exclusive stay off an
+exclusive one; `StayRepository.LockSchedulingAsync` takes a transaction-owned
+`sp_getapplock` on the facility, which the booking handlers hold from their
+overlap check until the unit of work commits.
+
 Map an entity by adding an `IEntityTypeConfiguration<T>` in this project;
 keep it engine-neutral (ADR-0007, constraint 4).
 

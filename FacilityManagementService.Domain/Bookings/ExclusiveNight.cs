@@ -10,6 +10,12 @@ namespace FacilityManagementService.Domain.Bookings;
 /// <remarks>
 /// The rows only enforce the rule; the stay's own dates are the record. They exist while the
 /// stay is exclusive and not deleted, and are removed when it is deleted (ADR-0016).
+/// <para>
+/// The key alone cannot keep a non-exclusive stay off an exclusive one, since only exclusive
+/// stays have rows. For that, the handlers take the facility's scheduling lock before checking
+/// for overlapping stays (<c>IStayRepository.LockSchedulingAsync</c>), so the check and the
+/// commit cannot interleave with another booking at the same facility.
+/// </para>
 /// </remarks>
 public sealed class ExclusiveNight
 {

@@ -66,8 +66,8 @@ public sealed class Stay : AggregateRoot<StayId>
     public bool IsDeleted => DeletedAt is not null;
 
     /// <summary>
-    /// One row per night while the stay is exclusive and not deleted, enforcing exclusivity with
-    /// a unique key (ADR-0005).
+    /// One row per night while the stay is exclusive and not deleted, whose unique key keeps two
+    /// exclusive stays apart (ADR-0005); see <see cref="ExclusiveNight"/>.
     /// </summary>
     public IReadOnlyCollection<ExclusiveNight> ExclusiveNights => _exclusiveNights;
 

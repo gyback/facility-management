@@ -145,6 +145,42 @@ public sealed class BookingsIntegrationTests(SqlServerFixture sqlServer) : IAsyn
     }
 
     [Fact]
+    public async Task A_stay_over_an_exclusive_stay_being_booked_waits_for_it_and_is_refused()
+    {
+        var refused = await RaceAgainstHeldSchedulingLockAsync(
+            holderIsExclusive: true,
+            () => Command<CreateStay, Outcome<StayId>>(_member, new CreateStay(
+                _facilityId, July10.AddDays(1), July10.AddDays(3), 2, StayStatus.Confirmed, false, null)));
+
+        Assert.Equal(RuleCodes.ExclusiveStayOverlaps, refused.Code);
+    }
+
+    [Fact]
+    public async Task An_exclusive_stay_over_a_stay_being_booked_waits_for_it_and_is_refused()
+    {
+        var refused = await RaceAgainstHeldSchedulingLockAsync(
+            holderIsExclusive: false,
+            () => Command<CreateStay, Outcome<StayId>>(_member, new CreateStay(
+                _facilityId, July10.AddDays(1), July10.AddDays(3), 2, StayStatus.Confirmed, true, null)));
+
+        Assert.Equal(RuleCodes.ExclusiveStayOverlaps, refused.Code);
+    }
+
+    [Fact]
+    public async Task Making_a_stay_exclusive_over_a_stay_being_booked_waits_for_it_and_is_refused()
+    {
+        var stay = (await Command<CreateStay, Outcome<StayId>>(_member, new CreateStay(
+            _facilityId, July10.AddDays(1), July10.AddDays(3), 2, StayStatus.Confirmed, false, null))).Value;
+
+        var refused = await RaceAgainstHeldSchedulingLockAsync(
+            holderIsExclusive: false,
+            () => Command<SetStayExclusive, Unit>(_member, new SetStayExclusive(stay, true)));
+
+        Assert.Equal(RuleCodes.ExclusiveStayOverlaps, refused.Code);
+        Assert.Empty(await ExclusiveNightsAsync(stay));
+    }
+
+    [Fact]
     public async Task Comment_threads_keep_every_version_and_hide_deleted_bodies_from_members()
     {
         var stay = (await Command<CreateStay, Outcome<StayId>>(_member, new CreateStay(
@@ -221,6 +257,76 @@ public sealed class BookingsIntegrationTests(SqlServerFixture sqlServer) : IAsyn
 
         await Assert.ThrowsAsync<CommentThreadDeletedException>(() =>
             Command<PostStayComment, CommentId>(_admin, new PostStayComment(stay, "Noted")));
+    }
+
+    /// <summary>
+    /// Books a stay from <see cref="July10"/> for two nights in a unit of work that takes the
+    /// scheduling lock and holds it, uncommitted, while <paramref name="contender"/> runs; checks
+    /// that the contender waits for the lock rather than reading past the uncommitted stay; then
+    /// commits and returns the contender's refusal.
+    /// </summary>
+    private async Task<ExclusiveStayOverlapsException> RaceAgainstHeldSchedulingLockAsync(
+        bool holderIsExclusive,
+        Func<Task> contender)
+    {
+        var locked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var scope = CreateScope(_admin);
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var stays = scope.ServiceProvider.GetRequiredService<IStayRepository>();
+        var threads = scope.ServiceProvider.GetRequiredService<ICommentThreadRepository>();
+
+        var holder = unitOfWork.ExecuteAsync(
+            async token =>
+            {
+                await stays.LockSchedulingAsync(_facilityId, token);
+                var thread = CommentThread.Start(DateTimeOffset.UtcNow);
+                threads.Add(thread);
+                stays.Add(Stay.Book(
+                    _facilityId, _admin.Id, July10, July10.AddDays(2), 2, StayStatus.Confirmed, holderIsExclusive, null, thread.Id, DateTimeOffset.UtcNow));
+                locked.SetResult();
+                await release.Task.WaitAsync(token);
+                return Unit.Value;
+            },
+            Token);
+
+        await locked.Task.WaitAsync(Token);
+        var contending = contender();
+
+        try
+        {
+            await WaitForSchedulingLockWaiterAsync();
+            Assert.False(contending.IsCompleted);
+        }
+        finally
+        {
+            release.SetResult();
+        }
+
+        await holder;
+        return await Assert.ThrowsAsync<ExclusiveStayOverlapsException>(() => contending);
+    }
+
+    /// <summary>Waits until a session is blocked on an application lock in this database.</summary>
+    private async Task WaitForSchedulingLockWaiterAsync()
+    {
+        await using var context = _database.CreateContext();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+
+        while (await context.Database
+                   .SqlQuery<int>($"""
+                       SELECT COUNT(*) AS Value
+                       FROM sys.dm_tran_locks
+                       WHERE resource_type = 'APPLICATION'
+                           AND request_status = 'WAIT'
+                           AND resource_database_id = DB_ID()
+                       """)
+                   .SingleAsync(timeout.Token) == 0)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
     }
 
     private async Task SeedFacilityAsync(AppDbContext context)

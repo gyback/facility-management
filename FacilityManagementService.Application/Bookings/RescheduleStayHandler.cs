@@ -19,6 +19,7 @@ internal sealed class RescheduleStayHandler(
 
         stay.Reschedule(userId, command.Arrival, command.Departure);
 
+        await stays.LockSchedulingAsync(stay.FacilityId, cancellationToken);
         var overlapping = await stays.ListOverlappingAsync(
             stay.FacilityId,
             stay.Arrival,

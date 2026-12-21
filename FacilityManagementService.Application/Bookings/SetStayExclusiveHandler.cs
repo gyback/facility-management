@@ -21,6 +21,7 @@ internal sealed class SetStayExclusiveHandler(
 
         if (stay.IsExclusive)
         {
+            await stays.LockSchedulingAsync(stay.FacilityId, cancellationToken);
             var overlapping = await stays.ListOverlappingAsync(
                 stay.FacilityId,
                 stay.Arrival,

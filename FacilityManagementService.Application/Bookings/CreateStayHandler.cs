@@ -40,6 +40,7 @@ internal sealed class CreateStayHandler(
             thread.Id,
             now);
 
+        await stays.LockSchedulingAsync(facility.Id, cancellationToken);
         var overlapping = await stays.ListOverlappingAsync(
             facility.Id,
             stay.Arrival,
