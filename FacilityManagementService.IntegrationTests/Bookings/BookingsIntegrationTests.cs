@@ -181,6 +181,97 @@ public sealed class BookingsIntegrationTests(SqlServerFixture sqlServer) : IAsyn
     }
 
     [Fact]
+    public async Task Making_a_stay_exclusive_while_an_administrator_deletes_it_is_a_conflict()
+    {
+        var stayId = (await Command<CreateStay, Outcome<StayId>>(_member, new CreateStay(
+            _facilityId, July10, July10.AddDays(3), 2, StayStatus.Confirmed, false, null))).Value;
+
+        await using var adminScope = CreateScope(_admin);
+        await using var ownerScope = CreateScope(_member);
+        var adminUnitOfWork = adminScope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var ownerUnitOfWork = ownerScope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+        // Both load the stay before either commits.
+        var adminsStay = await adminScope.ServiceProvider.GetRequiredService<IStayRepository>().GetAsync(stayId, Token);
+        var ownersStay = await ownerScope.ServiceProvider.GetRequiredService<IStayRepository>().GetAsync(stayId, Token);
+
+        await adminUnitOfWork.ExecuteAsync(
+            _ =>
+            {
+                adminsStay!.Delete(_admin.Id, asAdministrator: true, DateTimeOffset.UtcNow);
+                return Task.FromResult(Unit.Value);
+            },
+            Token);
+
+        var conflict = await Assert.ThrowsAsync<ConflictException>(() => ownerUnitOfWork.ExecuteAsync(
+            _ =>
+            {
+                ownersStay!.SetExclusive(_member.Id, true);
+                return Task.FromResult(Unit.Value);
+            },
+            Token));
+
+        Assert.Null(conflict.RuleCode);
+        Assert.Empty(await ExclusiveNightsAsync(stayId));
+    }
+
+    [Fact]
+    public async Task Two_concurrent_first_edits_of_a_comment_are_a_conflict()
+    {
+        var stayId = (await Command<CreateStay, Outcome<StayId>>(_member, new CreateStay(
+            _facilityId, July10, July10.AddDays(2), 2, StayStatus.Confirmed, false, null))).Value;
+        var commentId = await Command<PostStayComment, CommentId>(_member, new PostStayComment(stayId, "Arriving Friday"));
+
+        CommentThreadId threadId;
+        await using (var context = _database.CreateContext())
+        {
+            threadId = await context.Set<Stay>()
+                .Where(stay => stay.Id == stayId)
+                .Select(stay => stay.CommentThreadId)
+                .SingleAsync(Token);
+        }
+
+        await using var firstScope = CreateScope(_member);
+        await using var secondScope = CreateScope(_member);
+        var firstUnitOfWork = firstScope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var secondUnitOfWork = secondScope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+        // Both load the thread before either commits.
+        var firstThread = await firstScope.ServiceProvider.GetRequiredService<ICommentThreadRepository>().GetAsync(threadId, Token);
+        var secondThread = await secondScope.ServiceProvider.GetRequiredService<ICommentThreadRepository>().GetAsync(threadId, Token);
+
+        await firstUnitOfWork.ExecuteAsync(
+            _ =>
+            {
+                firstThread!.Edit(commentId, _member.Id, "Arriving Saturday", DateTimeOffset.UtcNow);
+                return Task.FromResult(Unit.Value);
+            },
+            Token);
+
+        var conflict = await Assert.ThrowsAsync<ConflictException>(() => secondUnitOfWork.ExecuteAsync(
+            _ =>
+            {
+                secondThread!.Edit(commentId, _member.Id, "Arriving Sunday", DateTimeOffset.UtcNow);
+                return Task.FromResult(Unit.Value);
+            },
+            Token));
+
+        Assert.Null(conflict.RuleCode);
+
+        // The current row and the one version it replaced, chained; no orphan.
+        await using var check = _database.CreateContext();
+        var rows = await check.Set<Comment>().Where(comment => comment.ThreadId == threadId).ToListAsync(Token);
+        Assert.Equal(2, rows.Count);
+        var current = Assert.Single(rows, comment => !comment.IsSuperseded);
+        var replaced = Assert.Single(rows, comment => comment.IsSuperseded);
+        Assert.Equal(commentId, current.Id);
+        Assert.Equal("Arriving Saturday", current.Body);
+        Assert.Equal(replaced.Id, current.PreviousVersionId);
+        Assert.Equal("Arriving Friday", replaced.Body);
+        Assert.Null(replaced.PreviousVersionId);
+    }
+
+    [Fact]
     public async Task Comment_threads_keep_every_version_and_hide_deleted_bodies_from_members()
     {
         var stay = (await Command<CreateStay, Outcome<StayId>>(_member, new CreateStay(

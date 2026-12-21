@@ -22,6 +22,13 @@ internal sealed class StayConfiguration : IEntityTypeConfiguration<Stay>
         builder.Property(stay => stay.Note)
             .HasMaxLength(Stay.MaxNoteLength);
 
+        // Optimistic concurrency, kept out of the domain. Every change that touches the exclusive
+        // nights also updates a Stays column, so racing writes (a delete against making the stay
+        // exclusive, a reschedule against it) cannot both commit and leave nights that no longer
+        // match the stay; the loser gets a concurrency conflict.
+        builder.Property<byte[]>("RowVersion")
+            .IsRowVersion();
+
         // The calendar and the overlap checks look stays up by facility and nights.
         builder.HasIndex(stay => new { stay.FacilityId, stay.Arrival, stay.Departure });
 

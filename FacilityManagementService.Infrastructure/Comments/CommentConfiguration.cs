@@ -20,6 +20,13 @@ internal sealed class CommentConfiguration : IEntityTypeConfiguration<Comment>
         builder.Property(comment => comment.Body)
             .HasMaxLength(Comment.MaxBodyLength);
 
+        // Optimistic concurrency, kept out of the domain. An edit updates the current row, so two
+        // racing edits cannot both commit; without the token two first edits would each insert a
+        // superseded row with no previous version (which neither filtered index covers) and one
+        // version would be lost.
+        builder.Property<byte[]>("RowVersion")
+            .IsRowVersion();
+
         // Each version points at the one it replaced, so the history is a chain (ADR-0016).
         builder.HasOne<Comment>()
             .WithMany()
