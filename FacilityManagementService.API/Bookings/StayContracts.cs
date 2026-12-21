@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FacilityManagementService.Application.Bookings;
 using FacilityManagementService.Domain.Bookings;
 using FacilityManagementService.Domain.Comments;
@@ -5,39 +6,44 @@ using FacilityManagementService.Domain.Facilities;
 
 namespace FacilityManagementService.API.Bookings;
 
+// Value-carrying fields are [JsonRequired]: otherwise an omitted field binds its default
+// (Tentative, false, 0001-01-01) and silently changes the stay. A missing one is
+// malformed-request instead.
 internal sealed record CreateStayRequest(
-    DateOnly Arrival,
-    DateOnly Departure,
-    int PartySize,
-    StayStatus Status,
-    bool IsExclusive,
+    [property: JsonRequired] DateOnly Arrival,
+    [property: JsonRequired] DateOnly Departure,
+    [property: JsonRequired] int PartySize,
+    [property: JsonRequired] StayStatus Status,
+    [property: JsonRequired] bool IsExclusive,
     string? Note = null)
 {
     public CreateStay ToCommand(Guid facilityId) =>
         new(FacilityId.From(facilityId), Arrival, Departure, PartySize, Status, IsExclusive, Note);
 }
 
-internal sealed record RescheduleStayRequest(DateOnly Arrival, DateOnly Departure)
+internal sealed record RescheduleStayRequest(
+    [property: JsonRequired] DateOnly Arrival,
+    [property: JsonRequired] DateOnly Departure)
 {
     public RescheduleStay ToCommand(Guid stayId) => new(StayId.From(stayId), Arrival, Departure);
 }
 
-internal sealed record SetStayPartySizeRequest(int PartySize)
+internal sealed record SetStayPartySizeRequest([property: JsonRequired] int PartySize)
 {
     public SetStayPartySize ToCommand(Guid stayId) => new(StayId.From(stayId), PartySize);
 }
 
-internal sealed record SetStayStatusRequest(StayStatus Status)
+internal sealed record SetStayStatusRequest([property: JsonRequired] StayStatus Status)
 {
     public SetStayStatus ToCommand(Guid stayId) => new(StayId.From(stayId), Status);
 }
 
-internal sealed record SetStayExclusiveRequest(bool IsExclusive)
+internal sealed record SetStayExclusiveRequest([property: JsonRequired] bool IsExclusive)
 {
     public SetStayExclusive ToCommand(Guid stayId) => new(StayId.From(stayId), IsExclusive);
 }
 
-internal sealed record SetStayNoteRequest(string? Note)
+internal sealed record SetStayNoteRequest([property: JsonRequired] string? Note)
 {
     public SetStayNote ToCommand(Guid stayId) => new(StayId.From(stayId), Note);
 }
