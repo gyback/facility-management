@@ -12,7 +12,7 @@ public sealed class ExclusiveStayOverlapsException : DomainRuleException
     public ExclusiveStayOverlapsException(IReadOnlyList<DateOnly> nights)
         : base(
             RuleCodes.ExclusiveStayOverlaps,
-            $"The stay would share {nights.Count} nights with another stay, and one of them is exclusive.",
+            $"The stay would share {(nights.Count == 1 ? "1 night" : $"{nights.Count} nights")} with another stay, and one of them is exclusive.",
             new Dictionary<string, object?> { ["nights"] = nights })
     {
         Nights = nights;

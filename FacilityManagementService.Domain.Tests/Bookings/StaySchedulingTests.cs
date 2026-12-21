@@ -34,6 +34,17 @@ public sealed class StaySchedulingTests
         Assert.Equal(exception.Nights, exception.Parameters["nights"]);
     }
 
+    [Theory]
+    [InlineData(1, "The stay would share 1 night with another stay, and one of them is exclusive.")]
+    [InlineData(2, "The stay would share 2 nights with another stay, and one of them is exclusive.")]
+    public void The_overlap_message_counts_the_shared_nights(int sharedNights, string message)
+    {
+        var exception = Assert.Throws<ExclusiveStayOverlapsException>(() =>
+            StayScheduling.EnsureNoExclusiveOverlap(Book(0, 2, isExclusive: true), [Book(2 - sharedNights, 4)]));
+
+        Assert.Equal(message, exception.Message);
+    }
+
     [Fact]
     public void A_stay_cannot_join_the_nights_of_an_existing_exclusive_stay() =>
         Assert.Throws<ExclusiveStayOverlapsException>(() =>
