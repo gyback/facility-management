@@ -53,8 +53,9 @@ internal sealed class StayRepository(AppDbContext context) : IStayRepository
         DateOnly arrival,
         DateOnly departure,
         CancellationToken cancellationToken = default) =>
+        // Without ExclusiveNights: callers only read the other stays' dates, party size and
+        // exclusive flag. The stay being changed is loaded with them through GetAsync.
         await context.Set<Stay>()
-            .Include(stay => stay.ExclusiveNights)
             .Where(stay =>
                 stay.FacilityId == facilityId &&
                 stay.DeletedAt == null &&
