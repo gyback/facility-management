@@ -325,6 +325,34 @@ describe("StayScreen", () => {
     expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("takes a stay that turns out to be deleted off the list", async () => {
+    const state = serve(ownStay, "administrator");
+    state.refuse = () => problem(409, "stay-deleted");
+    server.use(
+      http.get(`${apiBaseUrl}/facilities/:facilityId/stays`, () =>
+        HttpResponse.json(
+          state.stay?.deletedAt === null
+            ? calendar({ ...summary, ownerDisplayName: "Astrid" })
+            : calendar(),
+        ),
+      ),
+    );
+    // The same range as the link back.
+    await renderApp({ path: `/facilities/${lakeCabin.id}?from=2027-07-10&to=2027-08-21` });
+    await userEvent.click(await screen.findByRole("link", { name: "Astrid" }));
+    await click("Change note");
+    state.stay = { ...ownStay, deletedAt: "2027-02-03T10:00:00Z" };
+    await save();
+    await screen.findByRole("alert");
+    await click("Cancel");
+    await screen.findByText("This stay was deleted on Feb 3, 2027.");
+
+    await userEvent.click(screen.getByRole("link", { name: "Back to the stays" }));
+    expect(
+      await screen.findByText("Nobody has planned a stay on these dates yet."),
+    ).toBeInTheDocument();
+  });
+
   it("shows a deleted stay to an administrator without controls", async () => {
     serve({ ...bjornsStay, deletedAt: "2027-02-03T10:00:00Z" }, "administrator");
     await renderApp({ path });

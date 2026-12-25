@@ -88,10 +88,17 @@ interface StayActionProps {
   focusAfterwards: RefObject<HTMLElement | null>;
 }
 
-/** Loads the stay again after a command failed, which can mean that someone else changed it. */
-function useRefreshStay(stayId: string) {
+/**
+ * Loads the stay and the facility's stays again after a command failed, which can mean that someone
+ * else changed them.
+ */
+function useRefreshStay({ id, facilityId }: Stay) {
   const queryClient = useQueryClient();
-  return () => void queryClient.invalidateQueries({ queryKey: stayKey(stayId) });
+  return () => {
+    for (const queryKey of [stayKey(id), staysKey(facilityId)]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  };
 }
 
 /**
@@ -107,7 +114,7 @@ export function ChangeStay({
 }: StayActionProps & { change: StayChange; onSaved: (warnings: Warning[]) => void }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const refresh = useRefreshStay(stay.id);
+  const refresh = useRefreshStay(stay);
   const [open, setOpen] = useState(false);
   const form = useForm<StayValues>({ defaultValues: valuesOf(stay) });
   const { Fields, errorFields, send } = changes[change];
@@ -167,7 +174,7 @@ export function ChangeStay({
 export function DeleteStay({ stay, focusAfterwards }: StayActionProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const refresh = useRefreshStay(stay.id);
+  const refresh = useRefreshStay(stay);
   const [open, setOpen] = useState(false);
   const { id: stayId, facilityId, arrival } = stay;
 
