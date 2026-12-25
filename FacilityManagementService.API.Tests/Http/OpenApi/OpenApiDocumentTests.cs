@@ -168,6 +168,35 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
 
         Assert.Equal(JsonValueKind.String, capacity.GetProperty("type").ValueKind);
         Assert.Equal("integer", capacity.GetProperty("type").GetString());
+
+        // No number anywhere may also be read from a string, which the document shows as a type
+        // array mixing "integer" or "number" with "string" (#17).
+        Assert.Empty(NumbersReadFromStrings(_document, "#"));
+    }
+
+    private static IEnumerable<string> NumbersReadFromStrings(JsonElement element, string path)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            return element.EnumerateArray().SelectMany((item, index) => NumbersReadFromStrings(item, $"{path}/{index}"));
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return [];
+        }
+
+        var found = element.EnumerateObject().SelectMany(property => NumbersReadFromStrings(property.Value, $"{path}/{property.Name}"));
+        if (element.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.Array)
+        {
+            var types = type.EnumerateArray().Select(value => value.GetString()).ToList();
+            if (types.Contains("string") && (types.Contains("integer") || types.Contains("number")))
+            {
+                found = found.Prepend(path);
+            }
+        }
+
+        return found;
     }
 
     private static IEnumerable<string?> Enum(JsonElement schema) =>
