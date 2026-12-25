@@ -98,6 +98,8 @@ const membersRoute = createRoute({
 const stayRoute = createRoute({
   getParentRoute: () => registeredRoute,
   path: "/stays/$stayId",
+  // Another stay starts over, without what the screen said about the one before.
+  remountDeps: ({ params }) => params,
   loader: ({ context: { api, queryClient }, params: { stayId } }) => {
     queryClient.query(facilitiesQuery(api)).catch(() => undefined);
     queryClient.query(stayQuery(api, stayId)).catch(() => undefined);

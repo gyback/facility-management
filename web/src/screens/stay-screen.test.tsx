@@ -9,7 +9,7 @@ import {
   server,
   stay as summary,
 } from "@/test/server";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -230,6 +230,26 @@ describe("StayScreen", () => {
     await waitFor(() => {
       expect(status).toHaveTextContent("Your change is saved.");
     });
+  });
+
+  it("does not show the result on another stay", async () => {
+    serve(ownStay);
+    server.use(
+      http.get(`${apiBaseUrl}/stays/stay-2`, () =>
+        HttpResponse.json({ ...ownStay, id: "stay-2", partySize: 7 }),
+      ),
+    );
+    await renderApp({ path });
+    await click("Change status");
+    await save();
+    await screen.findByText("Your change is saved.");
+
+    // As when going back several pages at once.
+    act(() => {
+      window.history.pushState(null, "", "/stays/stay-2");
+    });
+    expect(await screen.findByText("7 people")).toBeInTheDocument();
+    expect(screen.queryByText("Your change is saved.")).not.toBeInTheDocument();
   });
 
   it("asks for the facility's stays again after a change", async () => {
