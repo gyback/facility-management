@@ -2921,6 +2921,51 @@
           }
         }
       },
+      "ExclusiveStayOverlapsProblem": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "exclusive-stay-overlaps"
+            ],
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "nights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "The nights the stays would share, in order. Missing when the database's unique key found the overlap."
+          }
+        }
+      },
       "FacilityInvitationResponse": {
         "required": [
           "id",
@@ -3145,18 +3190,7 @@
           }
         }
       },
-      "PostStayCommentRequest": {
-        "required": [
-          "body"
-        ],
-        "type": "object",
-        "properties": {
-          "body": {
-            "type": "string"
-          }
-        }
-      },
-      "Problem": {
+      "OtherProblem": {
         "required": [
           "type",
           "title",
@@ -3183,22 +3217,56 @@
             "type": "string"
           },
           "code": {
-            "$ref": "#/components/schemas/ProblemCode"
+            "enum": [
+              "already-facility-member",
+              "comment-deleted",
+              "comment-thread-deleted",
+              "conflict",
+              "forbidden",
+              "idempotency-key-in-use",
+              "idempotency-key-invalid",
+              "idempotency-key-missing",
+              "idempotency-key-reused",
+              "internal-error",
+              "invitation-expired",
+              "last-facility-administrator",
+              "malformed-request",
+              "method-not-allowed",
+              "not-found",
+              "stay-deleted",
+              "unauthenticated",
+              "user-not-registered"
+            ],
+            "type": "string"
           },
           "traceId": {
             "type": "string"
-          },
-          "errors": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/ValidationError"
-              }
-            },
-            "description": "Present only when code is validation-failed: the errors of each property, by its camelCase name."
           }
-        },
+        }
+      },
+      "PostStayCommentRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "Problem": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ValidationFailedProblem"
+          },
+          {
+            "$ref": "#/components/schemas/ExclusiveStayOverlapsProblem"
+          },
+          {
+            "$ref": "#/components/schemas/OtherProblem"
+          }
+        ],
         "description": "An RFC 9457 problem. Switch on code; never show title, detail or message to users."
       },
       "ProblemCode": {
@@ -3529,6 +3597,54 @@
           "too-long"
         ],
         "type": "string"
+      },
+      "ValidationFailedProblem": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId",
+          "errors"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "validation-failed"
+            ],
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ValidationError"
+              }
+            },
+            "description": "The errors of each property, by its camelCase name."
+          }
+        }
       },
       "WarningResponse": {
         "required": [

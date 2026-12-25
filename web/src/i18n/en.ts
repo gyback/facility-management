@@ -86,6 +86,10 @@ export const en = {
   "problems.conflict": "This was changed in the meantime. Reload and try again.",
   "problems.exclusive-stay-overlaps":
     "Some of these nights are shared with another stay, and one of the two has the place to itself.",
+  // For the same problem when the API says which nights. They are already formatted, and can be
+  // shared with more than one stay.
+  "exclusive-stay-overlaps-nights":
+    "Someone else is staying on these nights, and a stay with the place to itself can’t share them: {nights}.",
   "problems.forbidden": "You’re not allowed to do this.",
   "problems.idempotency-key-in-use": "This is still being saved. Please wait a moment.",
   "problems.idempotency-key-invalid": "Something unexpected happened. Please try again.",

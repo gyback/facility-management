@@ -46,16 +46,22 @@ export const server = setupServer(
   http.get(`${apiBaseUrl}/facilities/:facilityId/stays`, () => HttpResponse.json(calendar(stay))),
 );
 
-export function problem(status: number, code: ProblemCode, extra: Partial<Problem> = {}) {
-  const body: Problem = {
+/** The fields that only some problems have. */
+type OwnFields = Partial<
+  Pick<Schemas["ValidationFailedProblem"], "errors"> &
+    Pick<Schemas["ExclusiveStayOverlapsProblem"], "nights">
+>;
+
+export function problem(status: number, code: ProblemCode, ownFields: OwnFields = {}) {
+  const body = {
     type: `https://example.test/problems#${code}`,
     title: "Server title",
     detail: "Server detail",
     status,
     code,
     traceId: "trace-1",
-    ...extra,
-  };
+    ...ownFields,
+  } as Problem;
   return HttpResponse.json(body, {
     status,
     headers: { "Content-Type": "application/problem+json" },

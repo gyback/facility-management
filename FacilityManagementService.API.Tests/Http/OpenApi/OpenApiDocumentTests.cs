@@ -4,6 +4,7 @@ using FacilityManagementService.API.Http.Authentication;
 using FacilityManagementService.API.Http.Problems;
 using FacilityManagementService.API.Http.Responses;
 using FacilityManagementService.Application.Validation;
+using FacilityManagementService.Domain.Bookings;
 using FacilityManagementService.Domain.Rules;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -57,18 +58,52 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
         Assert.Equal(ValidationCodes.All.Order(StringComparer.Ordinal), Enum(Schemas.GetProperty("ValidationErrorCode")));
 
     [Fact]
-    public void The_problem_schema_has_a_code_and_a_trace_id()
-    {
-        var problem = Schemas.GetProperty("Problem");
-
-        Assert.Equal("#/components/schemas/ProblemCode", problem.GetProperty("properties").GetProperty("code").GetProperty("$ref").GetString());
+    public void A_problem_is_a_union_with_each_code_in_exactly_one_schema() =>
         Assert.Equal(
-            ["code", "status", "title", "traceId", "type"],
-            problem.GetProperty("required").EnumerateArray().Select(name => name.GetString()).Order());
+            ProblemCodes.All.Concat(RuleCodes.All).Order(StringComparer.Ordinal),
+            ProblemSchemas().SelectMany(CodesOf).Order(StringComparer.Ordinal));
+
+    [Fact]
+    public void Every_problem_schema_requires_a_code_and_a_trace_id() =>
+        Assert.All(ProblemSchemas(), schema => Assert.Superset(
+            new HashSet<string?> { "code", "status", "title", "traceId", "type" },
+            Required(schema).ToHashSet()));
+
+    [Fact]
+    public void A_validation_problem_requires_its_errors()
+    {
+        var problem = ProblemSchemaOf(ProblemCodes.ValidationFailed);
+
+        Assert.Contains("errors", Required(problem));
         Assert.Equal(
             "#/components/schemas/ValidationError",
             problem.GetProperty("properties").GetProperty("errors").GetProperty("additionalProperties")
                 .GetProperty("items").GetProperty("$ref").GetString());
+    }
+
+    [Fact]
+    public void An_exclusive_overlap_declares_the_rules_parameters_as_optional()
+    {
+        var exception = new ExclusiveStayOverlapsException([new DateOnly(2027, 7, 10)]);
+        var problem = ProblemSchemaOf(exception.Code);
+        var properties = problem.GetProperty("properties");
+
+        // Optional, because the problem has none when the database's unique key found the overlap.
+        Assert.All(exception.Parameters.Keys, name =>
+        {
+            Assert.True(properties.TryGetProperty(name, out _));
+            Assert.DoesNotContain(name, Required(problem));
+        });
+        Assert.Equal("date", properties.GetProperty("nights").GetProperty("items").GetProperty("format").GetString());
+    }
+
+    [Fact]
+    public void Fields_of_one_code_are_not_declared_for_the_others()
+    {
+        var properties = ProblemSchemaOf(ProblemCodes.NotFound).GetProperty("properties");
+
+        Assert.False(properties.TryGetProperty("errors", out _));
+        Assert.False(properties.TryGetProperty("nights", out _));
     }
 
     [Fact]
@@ -198,6 +233,19 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
 
         return found;
     }
+
+    private IEnumerable<JsonElement> ProblemSchemas() =>
+        Schemas.GetProperty("Problem").GetProperty("oneOf").EnumerateArray()
+            .Select(schema => Schemas.GetProperty(schema.GetProperty("$ref").GetString()!.Split('/')[^1]));
+
+    private JsonElement ProblemSchemaOf(string code) =>
+        Assert.Single(ProblemSchemas(), schema => CodesOf(schema).Contains(code));
+
+    private static IEnumerable<string?> CodesOf(JsonElement problemSchema) =>
+        Enum(problemSchema.GetProperty("properties").GetProperty("code"));
+
+    private static IEnumerable<string?> Required(JsonElement schema) =>
+        schema.GetProperty("required").EnumerateArray().Select(name => name.GetString());
 
     private static IEnumerable<string?> Enum(JsonElement schema) =>
         schema.GetProperty("enum").EnumerateArray().Select(value => value.GetString());

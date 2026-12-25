@@ -2,7 +2,7 @@ import { ApiError, NetworkError } from "@/api/api-error";
 import type { Problem, ValidationError, Warning } from "@/api/client";
 import { intl } from "@/test/intl";
 import { describe, expect, it } from "vitest";
-import { errorMessageId, validationMessage, warningMessage } from "./api-messages";
+import { errorMessage, validationMessage, warningMessage } from "./api-messages";
 import { resolveLocale, type MessageId } from "./catalogues";
 import { en } from "./en";
 
@@ -38,7 +38,7 @@ describe("resolveLocale", () => {
   });
 });
 
-describe("errorMessageId", () => {
+describe("errorMessage", () => {
   const withCode = (status: number, code: string) =>
     new ApiError(status, { code, status } as Problem);
 
@@ -52,7 +52,26 @@ describe("errorMessageId", () => {
     [new NetworkError(null), "errors.network"],
     [new Error("A bug"), "errors.unexpected"],
   ])("%s", (error, id) => {
-    expect(errorMessageId(error)).toBe(id);
+    expect(errorMessage(intl, error)).toBe(en[id as MessageId]);
+  });
+
+  const overlap = (nights?: string[]) =>
+    new ApiError(409, { code: "exclusive-stay-overlaps", status: 409, nights } as Problem);
+
+  it.each([
+    [["2027-07-10"], /share them: Sat, Jul 10, 2027\.$/],
+    [
+      ["2027-07-10", "2027-07-11", "2027-07-13"],
+      /share them: Sat, Jul 10\s–\sSun, Jul 11, 2027 and Tue, Jul 13, 2027\.$/,
+    ],
+  ])("names the nights of an exclusive overlap: %j", (nights, text) => {
+    expect(errorMessage(intl, overlap(nights))).toMatch(text);
+  });
+
+  it("has a message for an exclusive overlap without nights", () => {
+    const text = en["problems.exclusive-stay-overlaps"];
+    expect(errorMessage(intl, overlap())).toBe(text);
+    expect(errorMessage(intl, overlap([]))).toBe(text);
   });
 });
 

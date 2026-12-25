@@ -169,7 +169,9 @@ code), `status`, `detail`, `code` and `traceId`, plus any fields of its own:
 
 Adding a problem code means a constant in `ProblemCodes` (the API's own) or
 `RuleCodes` (Domain), and an entry in the catalogue below. A test fails until
-both match.
+both match. If the problem has fields of its own, also declare them in
+`ProblemSchemaDocumentTransformer.OwnFields`, or the generated client has no
+type for them.
 
 ## Authentication and authorisation
 
@@ -320,8 +322,10 @@ send the part after `#token=` as the `token` of `POST /invitations/accept`.
 ## OpenAPI
 
 The document is served at `/openapi/v1.json` in every environment,
-anonymously. Problem responses use one `Problem` schema whose `code` is the
-`ProblemCode` enum; validation errors use the `ValidationErrorCode` enum.
+anonymously. Problem responses use one `Problem` schema, a union on `code`: a
+code whose problem has fields of its own, such as `nights`, has its own schema,
+and the other codes share `OtherProblem`. The `ProblemCode` enum lists every
+code; validation errors use the `ValidationErrorCode` enum.
 Every `POST` declares the required `Idempotency-Key` header. The discriminator
 of a polymorphic contract, such as a warning's `code`, is required in each
 subtype, so the generated client can narrow the union on it.

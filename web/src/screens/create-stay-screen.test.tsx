@@ -189,6 +189,19 @@ describe("CreateStayScreen", () => {
     );
   });
 
+  it("says which nights an exclusive overlap is about", async () => {
+    answer(() => problem(409, "exclusive-stay-overlaps", { nights: ["2028-03-01", "2028-03-02"] }));
+    await renderApp({ path });
+    await fillIn();
+    await save();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Arrival")).toHaveAccessibleDescription(
+        /share them: Wed, Mar 1\s–\sThu, Mar 2, 2028\.$/,
+      );
+    });
+  });
+
   it("shows an exclusive overlap at the dates, and saves other dates under a new key", async () => {
     const requests = answer(
       () => problem(409, "exclusive-stay-overlaps"),

@@ -1,15 +1,14 @@
 import { ApiError } from "@/api/api-error";
-import { errorMessageId } from "@/i18n/api-messages";
-import { FormattedMessage } from "react-intl";
+import { errorMessage } from "@/i18n/api-messages";
+import { FormattedMessage, useIntl } from "react-intl";
 
 /** What went wrong, in the user's language, and the reference to report it with. */
 export function ErrorDetails({ error }: { error: Error }) {
+  const intl = useIntl();
   const traceId = error instanceof ApiError ? error.traceId : undefined;
   return (
     <>
-      <p>
-        <FormattedMessage id={errorMessageId(error)} />
-      </p>
+      <p>{errorMessage(intl, error)}</p>
       {traceId !== undefined && (
         <p className="text-sm break-all text-muted-foreground">
           <FormattedMessage id="errors.reference" values={{ traceId }} />

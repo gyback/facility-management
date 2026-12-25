@@ -437,6 +437,19 @@ export interface components {
         EditStayCommentRequest: {
             body: string;
         };
+        ExclusiveStayOverlapsProblem: {
+            type: string;
+            title: string;
+            /** Format: int32 */
+            status: number;
+            detail?: string;
+            instance?: string;
+            /** @enum {string} */
+            code: "exclusive-stay-overlaps";
+            traceId: string;
+            /** @description The nights the stays would share, in order. Missing when the database's unique key found the overlap. */
+            nights?: string[];
+        };
         FacilityInvitationResponse: {
             /** Format: uuid */
             id: string;
@@ -501,24 +514,22 @@ export interface components {
             /** Format: int32 */
             people: number;
         };
-        PostStayCommentRequest: {
-            body: string;
-        };
-        /** @description An RFC 9457 problem. Switch on code; never show title, detail or message to users. */
-        Problem: {
+        OtherProblem: {
             type: string;
             title: string;
             /** Format: int32 */
             status: number;
             detail?: string;
             instance?: string;
-            code: components["schemas"]["ProblemCode"];
+            /** @enum {string} */
+            code: "already-facility-member" | "comment-deleted" | "comment-thread-deleted" | "conflict" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered";
             traceId: string;
-            /** @description Present only when code is validation-failed: the errors of each property, by its camelCase name. */
-            errors?: {
-                [key: string]: components["schemas"]["ValidationError"][];
-            };
         };
+        PostStayCommentRequest: {
+            body: string;
+        };
+        /** @description An RFC 9457 problem. Switch on code; never show title, detail or message to users. */
+        Problem: components["schemas"]["ValidationFailedProblem"] | components["schemas"]["ExclusiveStayOverlapsProblem"] | components["schemas"]["OtherProblem"];
         /** @enum {string} */
         ProblemCode: "already-facility-member" | "comment-deleted" | "comment-thread-deleted" | "conflict" | "exclusive-stay-overlaps" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered" | "validation-failed";
         RenameFacilityRequest: {
@@ -611,6 +622,21 @@ export interface components {
         };
         /** @enum {string} */
         ValidationErrorCode: "must-be-after" | "out-of-range" | "required" | "too-long";
+        ValidationFailedProblem: {
+            type: string;
+            title: string;
+            /** Format: int32 */
+            status: number;
+            detail?: string;
+            instance?: string;
+            /** @enum {string} */
+            code: "validation-failed";
+            traceId: string;
+            /** @description The errors of each property, by its camelCase name. */
+            errors: {
+                [key: string]: components["schemas"]["ValidationError"][];
+            };
+        };
         WarningResponse: components["schemas"]["WarningResponseCapacityExceededWarningResponse"];
         WarningResponseCapacityExceededWarningResponse: {
             /** @enum {string} */

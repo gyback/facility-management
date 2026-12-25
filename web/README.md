@@ -132,7 +132,7 @@ const createFacility = useCommand({
 });
 
 createFacility.run({ name: "Lake Cabin", capacity: 12 });
-// createFacility.error is an ApiError or a NetworkError: show errorMessageId(error).
+// createFacility.error is an ApiError or a NetworkError: show errorMessage(intl, error).
 // createFacility.data.warnings is a union on code: show warningMessage(intl, warning).
 ```
 

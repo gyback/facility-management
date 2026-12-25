@@ -25,7 +25,7 @@ export class ApiError extends Error {
 
   /** The field errors of a `validation-failed` problem, by camelCase property name. */
   get errors(): Record<string, ValidationError[]> {
-    return this.problem?.errors ?? {};
+    return this.problem?.code === "validation-failed" ? this.problem.errors : {};
   }
 }
 

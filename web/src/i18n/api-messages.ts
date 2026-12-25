@@ -1,11 +1,26 @@
 import { ApiError, NetworkError } from "@/api/api-error";
 import type { ValidationError, Warning } from "@/api/client";
 import type { IntlShape } from "react-intl";
-import { formatPlainDate, isPlainDate } from "@/lib/plain-date";
+import { formatPlainDate, formatPlainDateRange, isPlainDate, toRanges } from "@/lib/plain-date";
 import { isMessageId, type MessageId } from "./catalogues";
 
 /** The text to show for a failed query or command. Never the server's own text (ADR-0017). */
-export function errorMessageId(error: Error): MessageId {
+export function errorMessage(intl: IntlShape, error: Error): string {
+  const problem = error instanceof ApiError ? error.problem : undefined;
+  // The nights are missing when another stay was saved at the same moment.
+  if (problem?.code === "exclusive-stay-overlaps" && problem.nights?.length) {
+    const nights = toRanges(problem.nights).map(({ first, last }) =>
+      formatPlainDateRange(intl, first, last),
+    );
+    return intl.formatMessage(
+      { id: "exclusive-stay-overlaps-nights" },
+      { nights: intl.formatList(nights) },
+    );
+  }
+  return intl.formatMessage({ id: errorMessageId(error) });
+}
+
+function errorMessageId(error: Error): MessageId {
   if (error instanceof NetworkError) return "errors.network";
   if (!(error instanceof ApiError)) return "errors.unexpected";
 
