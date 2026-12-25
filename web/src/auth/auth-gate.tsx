@@ -14,11 +14,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (auth.user) return children;
   if (auth.isLoading) return <Loading />;
 
+  const returnTo = currentPath();
   const signIn = () => {
-    const state: SignInState = { returnTo: currentPath() };
+    const state: SignInState = { returnTo };
     void auth.signinRedirect({ state });
   };
-  const isInvited = window.location.pathname === invitationPath && readInvitationToken() !== null;
+  const isInvited = returnTo.startsWith(invitationPath) && readInvitationToken() !== null;
   return <SignInScreen isInvited={isInvited} problem={problemId(auth.error)} onSignIn={signIn} />;
 }
 
