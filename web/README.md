@@ -8,10 +8,13 @@ is scaffolded in [#93](https://github.com/gyback/facility-management/issues/93).
 ## Requirements
 
 - Node.js, in the version range in `package.json` (`engines`).
-- pnpm, in the version in `package.json` (`packageManager`). Run
-  `corepack enable` once, and Node.js picks it up from there.
+- pnpm, in the version in `package.json` (`packageManager`). Node.js no
+  longer ships Corepack (since v25), so install it once, and it picks up that
+  version from there:
 
 ```shell
+npm install --global corepack
+corepack enable
 pnpm install
 ```
 
