@@ -1,3 +1,4 @@
+using FacilityManagementService.API.Frontend;
 using FacilityManagementService.Application;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Messaging;
@@ -21,14 +22,14 @@ internal static class OperatorCommandRunner
     public const int InvalidUsage = 2;
 
     /// <summary>
-    /// Printed after the bootstrap token: standard output is collected by container and job log
-    /// sinks such as Log Analytics, where the token stays readable for the retention period
+    /// Printed after the bootstrap link: standard output is collected by container and job log
+    /// sinks such as Log Analytics, where the link stays readable for the retention period
     /// (#11, ADR-0015).
     /// </summary>
-    internal const string TokenInLogsWarning =
-        "Warning: this token is written to standard output, so any log collector (for example a " +
-        "Container Apps job's Log Analytics workspace) keeps a copy. Accept it straight away; until " +
-        "it is accepted, anyone who can read those logs can claim the facility. If it may have " +
+    internal const string LinkInLogsWarning =
+        "Warning: this link is written to standard output, so any log collector (for example a " +
+        "Container Apps job's Log Analytics workspace) keeps a copy. Accept the invitation straight away; " +
+        "until it is accepted, anyone who can read those logs can claim the facility. If it may have " +
         "leaked, run bootstrap again to revoke it and print a new one.";
 
     /// <summary>
@@ -70,6 +71,7 @@ internal static class OperatorCommandRunner
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = [] });
             builder.Services.AddApplication();
             builder.Services.AddInfrastructure();
+            builder.Services.AddFrontendLinks();
 
             // EF Core logs every SQL statement at Information; the outcome is what matters here.
             builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
@@ -210,6 +212,10 @@ internal static class OperatorCommandRunner
         TextWriter output,
         CancellationToken cancellationToken)
     {
+        // Before the command, so an invalid Frontend section fails while nothing is saved: the
+        // token in the link cannot be shown again.
+        var links = provider.GetRequiredService<FrontendLinks>();
+
         var result = await provider.GetRequiredService<ICommandHandler<BootstrapFacility, BootstrappedFacility>>()
             .HandleAsync(new BootstrapFacility(bootstrap.FacilityName, bootstrap.Capacity), cancellationToken);
 
@@ -218,13 +224,12 @@ internal static class OperatorCommandRunner
               "Its earlier invitations are revoked and it has a new one; the name and capacity given were not used."
             : $"Created the facility '{result.Name}' ({result.FacilityId}) with capacity {result.Capacity}.");
         await output.WriteLineAsync();
-        await output.WriteLineAsync("Administrator invitation token (not stored, so it cannot be shown again):");
-        await output.WriteLineAsync($"  {result.InvitationToken}");
+        await output.WriteLineAsync("Administrator invitation link (not stored, so it cannot be shown again):");
+        await output.WriteLineAsync($"  {links.AcceptInvitation(result.InvitationToken)}");
         await output.WriteLineAsync();
-        await output.WriteLineAsync($"It expires at {result.ExpiresAt:u}. Sign in and accept it with");
-        await output.WriteLineAsync($"POST /invitations/accept {{ \"token\": \"{result.InvitationToken}\" }}.");
+        await output.WriteLineAsync($"It expires at {result.ExpiresAt:u}. Open the link and sign in to accept it.");
         await output.WriteLineAsync("Whoever accepts it becomes the administrator and may create facilities.");
         await output.WriteLineAsync();
-        await output.WriteLineAsync(TokenInLogsWarning);
+        await output.WriteLineAsync(LinkInLogsWarning);
     }
 }

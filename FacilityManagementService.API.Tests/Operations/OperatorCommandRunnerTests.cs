@@ -1,3 +1,4 @@
+using FacilityManagementService.API.Frontend;
 using FacilityManagementService.API.Operations;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Messaging;
@@ -7,6 +8,7 @@ using FacilityManagementService.Application.Validation;
 using FacilityManagementService.Domain.Facilities;
 using FacilityManagementService.Domain.Users;
 using FacilityManagementService.Infrastructure.Persistence;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -46,18 +48,21 @@ public sealed class OperatorCommandRunnerTests
     public async Task The_real_host_reports_missing_database_settings_without_connecting()
     {
         // Runs RunAsync's own composition root: the API's configuration, which in the test
-        // run (Production, no environment variables) has no Database section.
+        // run (Production, no environment variables) has no Database or Frontend section. Only
+        // bootstrap needs Frontend, so only Database is reported.
         var exitCode = await OperatorCommandRunner.RunAsync(["migrate"], _output, _error, TestContext.Current.CancellationToken);
 
         Assert.Equal(OperatorCommandRunner.Failure, exitCode);
-        Assert.StartsWith("The configuration is not valid: ", _error.ToString());
+        Assert.StartsWith("The configuration is not valid: Database:", _error.ToString());
         Assert.Empty(_output.ToString());
     }
 
     [Fact]
     public async Task Migrate_lists_the_migrations_applied()
     {
-        var services = Services(s => s.AddScoped<IDatabaseMigrator>(_ => new FakeMigrator(["20261012102502_InitialBaseline", "20261220122713_AddBootstrapInvitations"])));
+        var services = Services(
+            s => s.AddScoped<IDatabaseMigrator>(_ => new FakeMigrator(["20261012102502_InitialBaseline", "20261220122713_AddBootstrapInvitations"])),
+            frontendBaseUrl: null);
 
         var exitCode = await ExecuteAsync(new OperatorCommand.Migrate(), services);
 
@@ -79,7 +84,7 @@ public sealed class OperatorCommandRunnerTests
     }
 
     [Fact]
-    public async Task Bootstrap_prints_the_invitation_token()
+    public async Task Bootstrap_prints_the_invitation_link()
     {
         var facilityId = FacilityId.New();
         var expiresAt = new DateTimeOffset(2027, 1, 3, 12, 0, 0, TimeSpan.Zero);
@@ -93,9 +98,26 @@ public sealed class OperatorCommandRunnerTests
         Assert.Equal(new BootstrapFacility("Lake Cabin", 12), handler.Received);
         var output = _output.ToString();
         Assert.Contains($"Created the facility 'Lake Cabin' ({facilityId}) with capacity 12.", output);
-        Assert.Contains($"{Environment.NewLine}  the-token{Environment.NewLine}", output);
+        Assert.Contains($"{Environment.NewLine}  https://app.example.test/invitations/accept#token=the-token{Environment.NewLine}", output);
         Assert.Contains("It expires at 2027-01-03 12:00:00Z.", output);
-        Assert.EndsWith(OperatorCommandRunner.TokenInLogsWarning + Environment.NewLine, output);
+        Assert.EndsWith(OperatorCommandRunner.LinkInLogsWarning + Environment.NewLine, output);
+    }
+
+    [Fact]
+    public async Task Bootstrap_without_a_frontend_base_url_fails_before_it_creates_anything()
+    {
+        var handler = new FakeHandler<BootstrapFacility, BootstrappedFacility>(_ =>
+            throw new InvalidOperationException("The command ran."));
+        var services = Services(
+            s => s.AddSingleton<ICommandHandler<BootstrapFacility, BootstrappedFacility>>(handler),
+            frontendBaseUrl: null);
+
+        var exitCode = await ExecuteAsync(new OperatorCommand.Bootstrap("Lake Cabin", 12), services);
+
+        Assert.Equal(OperatorCommandRunner.Failure, exitCode);
+        Assert.Null(handler.Received);
+        Assert.Equal(Lines("The configuration is not valid: Frontend:BaseUrl is required."), _error.ToString());
+        Assert.Empty(_output.ToString());
     }
 
     [Fact]
@@ -117,9 +139,11 @@ public sealed class OperatorCommandRunnerTests
         var userId = UserId.New();
         var grant = new FakeHandler<GrantFacilityCreation, Unit>(_ => Unit.Value);
         var revoke = new FakeHandler<RevokeFacilityCreation, Unit>(_ => Unit.Value);
-        var services = Services(s => s
-            .AddSingleton<ICommandHandler<GrantFacilityCreation, Unit>>(grant)
-            .AddSingleton<ICommandHandler<RevokeFacilityCreation, Unit>>(revoke));
+        var services = Services(
+            s => s
+                .AddSingleton<ICommandHandler<GrantFacilityCreation, Unit>>(grant)
+                .AddSingleton<ICommandHandler<RevokeFacilityCreation, Unit>>(revoke),
+            frontendBaseUrl: null);
 
         Assert.Equal(OperatorCommandRunner.Success, await ExecuteAsync(new OperatorCommand.GrantFacilityCreation(userId), services));
         Assert.Equal(OperatorCommandRunner.Success, await ExecuteAsync(new OperatorCommand.RevokeFacilityCreation(userId), services));
@@ -188,9 +212,15 @@ public sealed class OperatorCommandRunnerTests
     private Task<int> ExecuteAsync(OperatorCommand command, IServiceProvider services) =>
         OperatorCommandRunner.ExecuteAsync(command, services, _output, _error, TestContext.Current.CancellationToken);
 
-    private static ServiceProvider Services(Action<IServiceCollection> configure)
+    private static ServiceProvider Services(
+        Action<IServiceCollection> configure,
+        string? frontendBaseUrl = "https://app.example.test")
     {
         var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Frontend:BaseUrl"] = frontendBaseUrl })
+            .Build());
+        services.AddFrontendLinks();
         configure(services);
         return services.BuildServiceProvider();
     }

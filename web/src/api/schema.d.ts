@@ -390,6 +390,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             token: string;
+            link: string;
             /** Format: date-time */
             expiresAt: string;
             warnings: components["schemas"]["WarningResponse"][];

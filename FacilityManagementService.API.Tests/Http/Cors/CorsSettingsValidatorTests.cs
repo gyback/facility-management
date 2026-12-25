@@ -20,6 +20,8 @@ public sealed class CorsSettingsValidatorTests
     [InlineData("https://app.example.com/")]
     [InlineData("https://app.example.com/spa")]
     [InlineData("https://App.example.com")]
+    [InlineData("https://admin:pw@app.example.com")]
+    [InlineData("https://@app.example.com")]
     [InlineData("app.example.com")]
     [InlineData("ftp://app.example.com")]
     [InlineData("")]

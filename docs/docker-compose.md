@@ -31,9 +31,13 @@ Compose reads `.env` next to `docker-compose.yml`. Copy
 Upper-case names are Compose variables; `.env.example` lists them with their
 defaults. Names in the API's `Section__Key` form are API settings. `.env` is
 passed as-is to the `api` and `migrate` containers, so any API setting can be
-set there, for example `Cors__AllowedOrigins__0`. The database connection and
-the `Authentication` settings come from the Compose file and take precedence
-over `.env`.
+set there, for example `Cors__AllowedOrigins__0`. The database connection, the
+`Authentication` settings and `Frontend__BaseUrl` come from the Compose file and
+take precedence over `.env`.
+
+`FRONTEND_BASE_URL` is the origin people open the web frontend at. Invitation
+links point there, including the one `bootstrap` prints. It defaults to the
+frontend's development server, `http://localhost:5173`.
 
 Compose expands `$` in every `.env` value, even inside double quotes, so an
 unquoted `DB_SA_PASSWORD=Ab1$xyz` reaches the containers as `Ab1` (with a
@@ -89,10 +93,23 @@ through the address that matches the API you're calling. A token issued
 under the other address gets `401 unauthenticated`.
 
 Operator commands run in a one-off container from the `migrate` service,
-which already has the database settings:
+which already has the database and frontend settings:
 
 ```shell
 docker compose run --rm migrate bootstrap --facility-name "Lake Cabin" --capacity 12
+```
+
+`bootstrap` prints an invitation link to the web frontend. Until the frontend
+is in the stack, nothing answers at that link. Accept the invitation through
+the API instead, with the part of the link after `#token=` as the `token`:
+
+```http
+POST http://localhost:5102/invitations/accept
+Authorization: Bearer <access token from the mock OIDC server>
+Idempotency-Key: <a new UUID>
+Content-Type: application/json
+
+{ "token": "<token>", "displayName": "<your name>" }
 ```
 
 `docker compose down` stops the stack and keeps the data;
@@ -117,7 +134,10 @@ One-time setup on the runner host:
 2. Set `OIDC_HOST` to the host's name on the home network, such as
    `staging.home.arpa`. The browser and the `api` container must both use that
    name for the mock server (see above).
-3. Restrict the file to the runner's user (`chmod 600`): it holds the database
+3. Set `FRONTEND_BASE_URL` and `Cors__AllowedOrigins__0` to the frontend's
+   origin on the home network. Otherwise invitation links point at `localhost`,
+   and the browser blocks the frontend's calls to the API.
+4. Restrict the file to the runner's user (`chmod 600`): it holds the database
    password and the command results key.
 
 The database port stays on the host's loopback interface. The API and the mock

@@ -73,8 +73,9 @@ internal static class StayEndpoints
   sets values given in full is `PUT`. Any other command is `POST` on a named
   action, e.g. `POST /stays/{stayId}/confirm`. There is no `PATCH`.
 - Queries are `GET`, with filters in the query string.
-- Secrets never go in a URL; an invitation token goes in the body of
-  `POST /invitations/accept`.
+- Secrets never go in a URL sent to a server; an invitation token goes in the
+  body of `POST /invitations/accept`. An [invitation link](#invitation-links)
+  carries it in the fragment, which browsers do not send.
 
 ## Contracts and wire format
 
@@ -226,22 +227,24 @@ In a container, pass the command after the image, e.g.
 | Command | What it does |
 |---|---|
 | `migrate` | Creates the database if needed and applies every pending migration through `IDatabaseMigrator`. Run before each deployment; the API never migrates on startup. It is the only command a deployment runs. |
-| `bootstrap` | Creates the first facility, with no members yet, and prints a single-use administrator invitation token valid for 14 days. Whoever accepts it (`POST /invitations/accept`) becomes the facility's administrator and is granted `CanCreateFacilities`. Refused once any user exists. Run again before the invitation is accepted, e.g. because it expired or was lost, to revoke it and print a new one for the same facility. |
+| `bootstrap` | Creates the first facility, with no members yet, and prints a single-use administrator [invitation link](#invitation-links) valid for 14 days. Whoever accepts it becomes the facility's administrator and is granted `CanCreateFacilities`. Refused once any user exists. Run again before the invitation is accepted, e.g. because it expired or was lost, to revoke it and print a new one for the same facility. |
 | `grant-facility-creation` | Allows the user to create facilities. A user finds their id with `GET /users/me`. |
 | `revoke-facility-creation` | Stops the user from creating facilities. Facilities they already created are kept. |
 
-`bootstrap` writes the invitation token to standard output, because the
-database stores only its hash. Wherever the command runs with collected logs,
+`bootstrap` writes the invitation link to standard output, because the
+database stores only the hash of its token. Wherever the command runs with collected logs,
 for example as a Container Apps job whose output goes to Log Analytics, the
-token stays readable there for the whole retention period, and anyone who can
+link stays readable there for the whole retention period, and anyone who can
 read it before it is accepted can claim the facility and `CanCreateFacilities`.
-Accept the token straight away. If it may have leaked before it was accepted,
-run `bootstrap` again: the earlier token is revoked and a new one is printed.
+Accept the invitation straight away. If the link may have leaked before that,
+run `bootstrap` again: the earlier invitation is revoked and a new link is
+printed.
 
 The commands read the same configuration as the API (appsettings for the
 environment, user secrets in Development, environment variables), but only
 the `Database` section is required, plus `CommandResults` for the commands
-that write data. `Authentication` and `Cors` are not used. The commands that
+that write data and `Frontend` for `bootstrap`, which checks it before it saves
+anything. `Authentication` and `Cors` are not used. The commands that
 change data run through the Application command handlers, with their
 validation, logging and unit of work, but have no endpoint and no current
 user. Exit codes are `0` for success, `1` for a failure (printed to standard
@@ -287,6 +290,32 @@ in the `Cors` section, which is validated when the host starts:
 development server. The policy allows `GET`, `POST`, `PUT` and `DELETE`, the
 `Content-Type`, `Authorization` and `Idempotency-Key` request headers, and
 exposes the `Location` and `Retry-After` response headers.
+
+## Invitation links
+
+People accept an invitation by opening a link to the web frontend, with the
+token in the URL fragment
+([ADR-0021](../docs/adr/0021-build-the-frontend-as-a-react-single-page-app-with-vite.md)):
+
+```
+https://app.example.com/invitations/accept#token=<token>
+```
+
+`CreateFacilityInvitation` returns it as `link`, next to the `token` itself,
+and `bootstrap` prints it. `FrontendLinks` builds it from the `Frontend`
+section, which is validated when the host starts:
+
+| Key | Value |
+|---|---|
+| `Frontend:BaseUrl` | Required. The frontend's origin, such as `https://app.example.com`, in lower case, without a path or trailing slash (environment variable `Frontend__BaseUrl`). |
+
+`appsettings.Development.json` sets it to `http://localhost:5173`, and the
+[Compose stack](../docs/docker-compose.md#configuration) sets it from
+`FRONTEND_BASE_URL`.
+
+The link is as secret as the token. Never log it, and never put the token in
+the path or the query string. To accept an invitation without the frontend,
+send the part after `#token=` as the `token` of `POST /invitations/accept`.
 
 ## OpenAPI
 

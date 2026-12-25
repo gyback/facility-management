@@ -30,6 +30,7 @@ public sealed class ProgramTests : IAsyncLifetime
             .UseSetting("Authentication:Audience", "facility-management-api")
             .UseSetting("Authentication:Provider", "entra")
             .UseSetting("Authentication:SubjectClaim", "oid")
+            .UseSetting("Frontend:BaseUrl", "https://app.example.test")
             .UseDefaultServiceProvider(options =>
             {
                 options.ValidateOnBuild = true;
