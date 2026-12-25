@@ -195,6 +195,28 @@ describe("CreateStayScreen", () => {
     expect(requests[1]?.key).not.toBe(requests[0]?.key);
   });
 
+  it.each([
+    [
+      "the departure",
+      () =>
+        fireEvent.change(screen.getByLabelText("Departure"), { target: { value: "2028-03-03" } }),
+    ],
+    ["whether the stay is exclusive", () => userEvent.click(screen.getByRole("checkbox"))],
+  ])("clears an exclusive overlap after a change of %s", async (_name, change) => {
+    answer(() => problem(409, "exclusive-stay-overlaps"));
+    await renderApp({ path });
+    await fillIn();
+    await save();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Arrival")).toBeInvalid();
+    });
+
+    await change();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Arrival")).toBeValid();
+    });
+  });
+
   it("shows another problem above the button, and tries again with the same key", async () => {
     const requests = answer(
       () => problem(500, "internal-error"),

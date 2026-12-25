@@ -75,7 +75,8 @@ export function CreateStayScreen() {
         },
         onError: (error) => {
           if (error instanceof ApiError && error.code === "exclusive-stay-overlaps") {
-            // A problem about the dates, although the API does not name a property.
+            // A problem about the dates, although the API does not name a property. The other
+            // fields that can solve it have `arrival` in their `deps`, which clears the error.
             setError(
               "arrival",
               { type: error.code, message: intl.formatMessage({ id: errorMessageId(error) }) },
@@ -124,7 +125,11 @@ export function CreateStayScreen() {
                 type="date"
                 max="9999-12-31"
                 {...control}
-                {...register("departure", { ...required, ...after(() => getValues("arrival")) })}
+                {...register("departure", {
+                  ...required,
+                  ...after(() => getValues("arrival")),
+                  deps: "arrival",
+                })}
               />
             )}
           </FormField>
@@ -170,7 +175,7 @@ export function CreateStayScreen() {
           <input
             type="checkbox"
             className="size-5 shrink-0 accent-primary"
-            {...register("isExclusive")}
+            {...register("isExclusive", { deps: "arrival" })}
           />
           <FormattedMessage id="create-stay.exclusive" />
         </label>
