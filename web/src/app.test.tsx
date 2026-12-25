@@ -111,6 +111,17 @@ describe("signed in", () => {
     expect(await screen.findByText("Lake Cabin")).toBeInTheDocument();
   });
 
+  it("shows a translated failure when a screen crashes, never the exception", async () => {
+    // React logs the exception that the router catches.
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    server.use(http.get(`${apiBaseUrl}/facilities`, () => HttpResponse.json([null])));
+    await renderApp();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something unexpected happened.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText(/null/)).not.toBeInTheDocument();
+  });
+
   it("returns to the sign-in screen when the API refuses the token", async () => {
     server.use(http.get(`${apiBaseUrl}/users/me`, () => problem(401, "unauthenticated")));
     await renderApp();

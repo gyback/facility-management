@@ -1,6 +1,7 @@
 import type { ApiClient } from "@/api/client";
 import { facilitiesQuery } from "@/api/queries";
 import { AppLayout } from "@/screens/app-layout";
+import { CrashScreen } from "@/screens/crash-screen";
 import { FacilitiesScreen } from "@/screens/facilities-screen";
 import { NotFoundScreen } from "@/screens/not-found-screen";
 import type { QueryClient } from "@tanstack/react-query";
@@ -46,6 +47,7 @@ export function createAppRouter(context: RouterContext, history?: RouterHistory)
     context,
     // TanStack Query decides how long data stays fresh.
     defaultPreloadStaleTime: 0,
+    defaultErrorComponent: CrashScreen,
     ...(history && { history }),
   });
 }
