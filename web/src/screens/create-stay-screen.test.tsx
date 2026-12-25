@@ -197,7 +197,7 @@ describe("CreateStayScreen", () => {
 
     await waitFor(() => {
       expect(screen.getByLabelText("Arrival")).toHaveAccessibleDescription(
-        /itself: Wed, Mar 1\s–\sThu, Mar 2, 2028\.$/,
+        /share them: Wed, Mar 1\s–\sThu, Mar 2, 2028\.$/,
       );
     });
   });

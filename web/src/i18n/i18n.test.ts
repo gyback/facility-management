@@ -59,10 +59,10 @@ describe("errorMessage", () => {
     new ApiError(409, { code: "exclusive-stay-overlaps", status: 409, nights } as Problem);
 
   it.each([
-    [["2027-07-10"], /itself: Sat, Jul 10, 2027\.$/],
+    [["2027-07-10"], /share them: Sat, Jul 10, 2027\.$/],
     [
       ["2027-07-10", "2027-07-11", "2027-07-13"],
-      /itself: Sat, Jul 10\s–\sSun, Jul 11, 2027 and Tue, Jul 13, 2027\.$/,
+      /share them: Sat, Jul 10\s–\sSun, Jul 11, 2027 and Tue, Jul 13, 2027\.$/,
     ],
   ])("names the nights of an exclusive overlap: %j", (nights, text) => {
     expect(errorMessage(intl, overlap(nights))).toMatch(text);
