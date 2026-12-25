@@ -54,15 +54,15 @@ describe("StaysScreen", () => {
     await expectAccessible(container);
   });
 
-  it("goes from a stay on the calendar to its details", async () => {
+  it("opens a stay from the calendar", async () => {
     // Within one week, so it has one bar.
     const midweek = { ...stay, arrival: "2027-07-13", departure: "2027-07-15" };
     server.use(http.get(staysUrl, () => HttpResponse.json(calendar(midweek))));
     await renderApp({ path: july });
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Bjorn/ }));
+    await userEvent.click(await screen.findByRole("link", { name: /^Bjorn \(4\)/ }));
 
-    expect(screen.getByText("Bjorn").closest("li")).toHaveFocus();
+    expect(window.location.pathname).toBe(`/stays/${stay.id}`);
   });
 
   it("moves to the nights before and after", async () => {

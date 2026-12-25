@@ -1,16 +1,18 @@
-import { ApiError } from "@/api/api-error";
 import { dataOf, type components, type Warning } from "@/api/client";
 import { staysKey } from "@/api/queries";
 import { useCommand } from "@/api/use-command";
 import { ErrorDetails } from "@/components/error-details";
 import { Saving } from "@/components/saving";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
 import { usePageTitle } from "@/components/use-page-title";
-import { FormField } from "@/forms/form-field";
-import { setServerErrors } from "@/forms/set-server-errors";
-import { useDateRules } from "@/forms/use-date-rules";
-import { errorMessage } from "@/i18n/api-messages";
+import {
+  ExclusiveField,
+  NightsFields,
+  NoteField,
+  PartySizeField,
+  StatusField,
+} from "@/forms/stay-fields";
+import { noteFrom, setStayErrors, type StayValues } from "@/forms/stay-values";
 import type { PlainDate } from "@/lib/plain-date";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -22,19 +24,15 @@ const route = getRouteApi("/registered/facilities/$facilityId/stays/new");
 
 type CreateStay = components["schemas"]["CreateStayRequest"];
 
-/** Named like the request's properties, so the API's errors find their fields. */
-type Values = Omit<CreateStay, "note"> & { note: string };
-
 /** The fields that show an error. One on another property is shown above the button. */
 const fields = ["arrival", "departure", "partySize", "status", "note"] as const;
-const statuses = ["tentative", "confirmed"] as const satisfies CreateStay["status"][];
 
 export function CreateStayScreen() {
   const { facilityId } = route.useParams();
   const navigate = route.useNavigate();
   const intl = useIntl();
   const [saved, setSaved] = useState<{ arrival: PlainDate; warnings: Warning[] } | null>(null);
-  const { register, handleSubmit, setError, getValues, formState } = useForm<Values>({
+  const form = useForm<StayValues>({
     defaultValues: {
       arrival: "",
       departure: "",
@@ -43,9 +41,7 @@ export function CreateStayScreen() {
       note: "",
     },
   });
-  const { errors } = formState;
   usePageTitle(intl.formatMessage({ id: "create-stay.title" }));
-  const { required, after } = useDateRules();
 
   // What went wrong that has no field to show it at.
   const [formError, setFormError] = useState<Error | null>(null);
@@ -58,10 +54,10 @@ export function CreateStayScreen() {
     invalidates: [staysKey(facilityId)],
   });
 
-  const submit = ({ note, ...values }: Values) => {
+  const submit = ({ note, ...values }: StayValues) => {
     setFormError(null);
     createStay.run(
-      { ...values, note: note.trim() === "" ? null : note },
+      { ...values, note: noteFrom(note) },
       {
         onSuccess: ({ warnings }) => {
           if (warnings.length > 0) {
@@ -77,17 +73,7 @@ export function CreateStayScreen() {
           });
         },
         onError: (error) => {
-          if (error instanceof ApiError && error.code === "exclusive-stay-overlaps") {
-            // A problem about the dates, although the API does not name a property. The other
-            // fields that can solve it have `arrival` in their `deps`, which clears the error.
-            setError(
-              "arrival",
-              { type: error.code, message: errorMessage(intl, error) },
-              { shouldFocus: true },
-            );
-          } else if (!setServerErrors(error, fields, setError, intl)) {
-            setFormError(error);
-          }
+          if (!setStayErrors(error, fields, form.setError, intl)) setFormError(error);
         },
       },
     );
@@ -102,89 +88,14 @@ export function CreateStayScreen() {
       </h1>
       <form
         noValidate
-        onSubmit={(event) => void handleSubmit(submit)(event)}
+        onSubmit={(event) => void form.handleSubmit(submit)(event)}
         className="flex flex-col gap-5"
       >
-        <div className="grid grid-cols-2 items-start gap-3">
-          <FormField
-            label={<FormattedMessage id="create-stay.arrival" />}
-            error={errors.arrival?.message}
-          >
-            {(control) => (
-              <Input
-                type="date"
-                max="9999-12-31"
-                {...control}
-                {...register("arrival", { ...required, deps: "departure" })}
-              />
-            )}
-          </FormField>
-          <FormField
-            label={<FormattedMessage id="create-stay.departure" />}
-            error={errors.departure?.message}
-          >
-            {(control) => (
-              <Input
-                type="date"
-                max="9999-12-31"
-                {...control}
-                {...register("departure", {
-                  ...required,
-                  ...after(() => getValues("arrival")),
-                  deps: "arrival",
-                })}
-              />
-            )}
-          </FormField>
-        </div>
-        <FormField
-          label={<FormattedMessage id="create-stay.party-size" />}
-          error={errors.partySize?.message}
-        >
-          {(control) => (
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              {...control}
-              {...register("partySize", {
-                ...required,
-                valueAsNumber: true,
-                validate: (people) =>
-                  Number.isInteger(people) ||
-                  intl.formatMessage({ id: "create-stay.whole-number" }),
-              })}
-            />
-          )}
-        </FormField>
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-medium">
-            <FormattedMessage id="create-stay.status" />
-          </legend>
-          {statuses.map((status) => (
-            <label key={status} className="flex min-h-9 items-center gap-3">
-              <input
-                type="radio"
-                value={status}
-                className="size-5 accent-primary"
-                {...register("status")}
-              />
-              <FormattedMessage id={`stays.status.${status}`} />
-            </label>
-          ))}
-          {errors.status && <p className="text-sm text-destructive">{errors.status.message}</p>}
-        </fieldset>
-        <label className="flex min-h-9 items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5 shrink-0 accent-primary"
-            {...register("isExclusive", { deps: "arrival" })}
-          />
-          <FormattedMessage id="create-stay.exclusive" />
-        </label>
-        <FormField label={<FormattedMessage id="create-stay.note" />} error={errors.note?.message}>
-          {(control) => <Textarea {...control} {...register("note")} />}
-        </FormField>
+        <NightsFields form={form} />
+        <PartySizeField form={form} />
+        <StatusField form={form} />
+        <ExclusiveField form={form} />
+        <NoteField form={form} />
         {formError && (
           <div role="alert" className="flex flex-col gap-1 text-destructive">
             <ErrorDetails error={formError} />

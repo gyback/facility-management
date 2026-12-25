@@ -53,6 +53,18 @@ export function invitationsQuery(api: QueryClientApi, facilityId: string) {
   });
 }
 
+export function stayKey(stayId: string) {
+  return ["stay", stayId] as const;
+}
+
+export function stayQuery(api: QueryClientApi, stayId: string) {
+  return queryOptions({
+    queryKey: stayKey(stayId),
+    queryFn: ({ signal }) =>
+      dataOf(api.GET("/stays/{stayId}", { params: { path: { stayId } }, signal })),
+  });
+}
+
 /** Every range of a facility's stays. */
 export function staysKey(facilityId: string) {
   return ["stays", facilityId] as const;

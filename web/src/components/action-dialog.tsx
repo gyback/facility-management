@@ -89,7 +89,14 @@ function Body({ children, acknowledgement, action, onAction, error, isPending }:
   const [isAcknowledged, setIsAcknowledged] = useState(false);
   const needsTick = acknowledgement !== undefined && !isAcknowledged;
   return (
-    <>
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onAction();
+      }}
+      className="flex flex-col gap-5"
+    >
       {children}
       {acknowledgement !== undefined && (
         <label htmlFor={id} className="flex min-h-9 items-center gap-3">
@@ -116,11 +123,11 @@ function Body({ children, acknowledgement, action, onAction, error, isPending }:
             <FormattedMessage id="dialog.cancel" />
           </Button>
         </DialogClose>
-        <Button onClick={onAction} disabled={isPending || needsTick}>
+        <Button type="submit" disabled={isPending || needsTick}>
           {action}
         </Button>
       </div>
       {isPending && <Saving />}
-    </>
+    </form>
   );
 }

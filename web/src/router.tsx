@@ -1,5 +1,5 @@
 import type { ApiClient } from "@/api/client";
-import { facilitiesQuery, facilityQuery, staysQuery } from "@/api/queries";
+import { facilitiesQuery, facilityQuery, stayQuery, staysQuery } from "@/api/queries";
 import { invitationPath } from "@/auth/invitation-token";
 import { AcceptInvitationScreen } from "@/screens/accept-invitation-screen";
 import { AppLayout } from "@/screens/app-layout";
@@ -9,6 +9,7 @@ import { FacilitiesScreen } from "@/screens/facilities-screen";
 import { MembersScreen } from "@/screens/members-screen";
 import { NotFoundScreen } from "@/screens/not-found-screen";
 import { stayRangeFrom } from "@/screens/stay-range";
+import { StayScreen } from "@/screens/stay-screen";
 import { StaysScreen } from "@/screens/stays-screen";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -94,10 +95,26 @@ const membersRoute = createRoute({
   component: MembersScreen,
 });
 
+const stayRoute = createRoute({
+  getParentRoute: () => registeredRoute,
+  path: "/stays/$stayId",
+  loader: ({ context: { api, queryClient }, params: { stayId } }) => {
+    queryClient.query(facilitiesQuery(api)).catch(() => undefined);
+    queryClient.query(stayQuery(api, stayId)).catch(() => undefined);
+  },
+  component: StayScreen,
+});
+
 const routeTree = rootRoute.addChildren([
   startRoute,
   acceptInvitationRoute,
-  registeredRoute.addChildren([facilitiesRoute, staysRoute, createStayRoute, membersRoute]),
+  registeredRoute.addChildren([
+    facilitiesRoute,
+    staysRoute,
+    createStayRoute,
+    membersRoute,
+    stayRoute,
+  ]),
 ]);
 
 export function createAppRouter(context: RouterContext, history?: RouterHistory) {

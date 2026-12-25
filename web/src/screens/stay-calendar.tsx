@@ -11,6 +11,7 @@ import {
   today,
 } from "@/lib/plain-date";
 import { cn } from "@/lib/utils";
+import { Link } from "@tanstack/react-router";
 import { Lock, TriangleAlert, Users } from "lucide-react";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 import type { StayRange } from "./stay-range";
@@ -28,14 +29,13 @@ const barStyles = {
 interface StayCalendarProps {
   range: StayRange;
   calendar: Calendar;
-  onSelect: (stayId: string) => void;
 }
 
 /**
  * The stays as bars across the nights, a week to a row. A column is a night, not a day: a stay
  * ends in the column before its departure, so one that arrives that day does not overlap it.
  */
-export function StayCalendar({ range, calendar, onSelect }: StayCalendarProps) {
+export function StayCalendar({ range, calendar }: StayCalendarProps) {
   const intl = useIntl();
   const { capacity, stays, nights } = calendar;
   const people = new Map(nights.map((night) => [night.night, night.people]));
@@ -84,7 +84,6 @@ export function StayCalendar({ range, calendar, onSelect }: StayCalendarProps) {
             people={people}
             capacity={capacity}
             stays={stays}
-            onSelect={onSelect}
           />
         ))}
       </div>
@@ -100,10 +99,9 @@ interface WeekProps {
   people: ReadonlyMap<string, number>;
   capacity: number;
   stays: Stay[];
-  onSelect: (stayId: string) => void;
 }
 
-function Week({ range, weekStart, nightCount, people, capacity, stays, onSelect }: WeekProps) {
+function Week({ range, weekStart, nightCount, people, capacity, stays }: WeekProps) {
   const intl = useIntl();
   const start = Math.max(weekStart, 0);
   const end = Math.min(weekStart + 7, nightCount);
@@ -155,11 +153,9 @@ function Week({ range, weekStart, nightCount, people, capacity, stays, onSelect 
               style={{ gridColumn: `${first - weekStart + 1} / ${afterLast - weekStart + 1}` }}
               className={cn("min-w-0", starts && "pl-0.5", ends && "pr-0.5")}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  onSelect(stay.id);
-                }}
+              <Link
+                to="/stays/$stayId"
+                params={{ stayId: stay.id }}
                 aria-label={intl.formatMessage(
                   { id: stay.isExclusive ? "calendar.exclusive-stay" : "calendar.stay" },
                   {
@@ -185,7 +181,7 @@ function Week({ range, weekStart, nightCount, people, capacity, stays, onSelect 
                     values={{ owner: stay.ownerDisplayName, people: stay.partySize }}
                   />
                 </span>
-              </button>
+              </Link>
             </li>
           ))}
         </ul>

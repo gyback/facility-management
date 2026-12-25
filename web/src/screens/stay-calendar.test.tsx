@@ -1,23 +1,37 @@
 import { addDays, today } from "@/lib/plain-date";
+import { createAppRouter } from "@/router";
+import { createServices } from "@/services";
 import { TestIntl } from "@/test/intl";
 import { expectAccessible } from "@/test/render-app";
-import { calendar, stay } from "@/test/server";
+import { apiBaseUrl, authority, calendar, stay } from "@/test/server";
+import { createMemoryHistory, RouterContextProvider } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import type { ComponentProps, ReactNode } from "react";
+import { describe, expect, it } from "vitest";
 import { StayCalendar } from "./stay-calendar";
 
 // 1 July 2027 is a Thursday, and weeks start on Sunday in the test's locale.
 const july = { from: "2027-07-01", to: "2027-08-01" };
 
-function renderCalendar(props: Partial<ComponentProps<typeof StayCalendar>> = {}) {
-  const onSelect = vi.fn();
-  const { container } = render(
-    <StayCalendar range={july} calendar={calendar(stay)} onSelect={onSelect} {...props} />,
-    { wrapper: TestIntl },
+/** The links need a router, but no screen. */
+function Wrapper({ children }: { children: ReactNode }) {
+  const { api, queryClient } = createServices({
+    apiBaseUrl,
+    oidc: { authority, clientId: "web", scopes: "openid" },
+  });
+  const router = createAppRouter({ api, queryClient }, createMemoryHistory());
+  return (
+    <TestIntl>
+      <RouterContextProvider router={router}>{children}</RouterContextProvider>
+    </TestIntl>
   );
-  return { container, onSelect };
+}
+
+function renderCalendar(props: Partial<ComponentProps<typeof StayCalendar>> = {}) {
+  const { container } = render(<StayCalendar range={july} calendar={calendar(stay)} {...props} />, {
+    wrapper: Wrapper,
+  });
+  return { container };
 }
 
 const night = (text: RegExp) => screen.getByText(text).closest("li");
@@ -40,7 +54,7 @@ describe("StayCalendar", () => {
       calendar: calendar({ ...stay, arrival: "2027-07-11", departure: "2027-07-13" }),
     });
 
-    const bar = screen.getByRole("button", { name: /^Bjorn \(4\), Confirmed, Sun, Jul 11/ });
+    const bar = screen.getByRole("link", { name: /^Bjorn \(4\), Confirmed, Sun, Jul 11/ });
     expect(bar.closest("li")).toHaveStyle({ gridColumn: "1 / 3" });
   });
 
@@ -50,12 +64,12 @@ describe("StayCalendar", () => {
       calendar: calendar({ ...stay, arrival: "2027-07-01", departure: "2027-07-20" }),
     });
 
-    const bars = screen.getAllByRole("button", { name: /^Bjorn/ });
+    const bars = screen.getAllByRole("link", { name: /^Bjorn/ });
     expect(bars.map((bar) => bar.closest("li")?.style.gridColumn)).toEqual(["5 / 8", "1 / 4"]);
   });
 
   it("shows overlapping stays together, and says which are tentative or exclusive", async () => {
-    const { container, onSelect } = renderCalendar({
+    const { container } = renderCalendar({
       calendar: calendar(
         stay,
         {
@@ -76,14 +90,13 @@ describe("StayCalendar", () => {
       ),
     });
 
-    const tentative = screen.getByRole("button", { name: /^Cecilia \(4\), Tentative/ });
+    const tentative = screen.getByRole("link", { name: /^Cecilia \(4\), Tentative/ });
     expect(tentative).toHaveClass("border-dashed");
-    expect(screen.getAllByRole("button", { name: /^Bjorn/ })[0]).not.toHaveClass("border-dashed");
-    expect(screen.getByRole("button", { name: /^David .* has the place to itself/ })).toBeVisible();
+    expect(screen.getAllByRole("link", { name: /^Bjorn/ })[0]).not.toHaveClass("border-dashed");
+    expect(screen.getByRole("link", { name: /^David .* has the place to itself/ })).toBeVisible();
     await expectAccessible(container);
 
-    await userEvent.click(tentative);
-    expect(onSelect).toHaveBeenCalledWith("stay-2");
+    expect(tentative).toHaveAttribute("href", "/stays/stay-2");
   });
 
   it("points out the nights over capacity, but not a night that is just full", async () => {
