@@ -1,2 +1,4 @@
 # Sourced by a shell inside the web image, so it must keep LF when checked out on Windows.
 *.envsh text eol=lf
+# Run by bash in CI, and on Windows from Git Bash.
+*.sh text eol=lf

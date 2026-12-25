@@ -218,6 +218,18 @@ jobs:
             type=sha,format=short
             type=raw,value=latest,enable={{is_default_branch}}
 
+      # The push below reuses these layers from the builder's cache.
+      - name: Build the image for testing
+        uses: docker/build-push-action@v7
+        with:
+          context: web
+          pull: true
+          load: true
+          tags: web:test
+
+      - name: Test the image
+        run: web/nginx/test-image.sh web:test
+
       - name: Build and push container image
         id: build-and-push
         uses: docker/build-push-action@v7
