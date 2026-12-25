@@ -1,6 +1,6 @@
-# ADR-0020: Build the frontend as a React single-page app with Vite
+# ADR-0021: Build the frontend as a React single-page app with Vite
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Deciders:** Gustav Gybäck (sole developer)
 
