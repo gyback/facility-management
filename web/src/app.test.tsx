@@ -4,10 +4,21 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { http, HttpResponse } from "msw";
-import { User } from "oidc-client-ts";
+import { User, UserManager } from "oidc-client-ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app";
+import type { SignInState } from "./auth/return-path";
 import { createServices } from "./services";
+
+function createUser(state?: SignInState) {
+  return new User({
+    access_token: "token",
+    token_type: "Bearer",
+    profile: { sub: "astrid", iss: authority, aud: "web", exp: 0, iat: 0 },
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    userState: state,
+  });
+}
 
 async function renderApp({ signedIn = true, path = "/" } = {}) {
   window.history.replaceState(null, "", path);
@@ -16,14 +27,7 @@ async function renderApp({ signedIn = true, path = "/" } = {}) {
     oidc: { authority, clientId: "web", scopes: "openid" },
   });
   if (signedIn) {
-    await services.userManager.storeUser(
-      new User({
-        access_token: "token",
-        token_type: "Bearer",
-        profile: { sub: "astrid", iss: authority, aud: "web", exp: 0, iat: 0 },
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    );
+    await services.userManager.storeUser(createUser());
   }
   const signIn = vi.spyOn(services.userManager, "signinRedirect").mockResolvedValue();
   const { container } = render(<App services={services} />, { wrapper: TestIntl });
@@ -63,6 +67,18 @@ describe("signed out", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(signIn).toHaveBeenCalledWith({ state: { returnTo: "/" } });
+  });
+});
+
+describe("signing in", () => {
+  it("returns to the original page and takes the code out of the address", async () => {
+    vi.spyOn(UserManager.prototype, "signinCallback").mockResolvedValue(
+      createUser({ returnTo: "/?from=2027" }),
+    );
+    await renderApp({ path: "/auth/callback?code=code-1&state=state-1" });
+
+    expect(await screen.findByText("Lake Cabin")).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe("/?from=2027");
   });
 });
 
