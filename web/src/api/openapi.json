@@ -3526,6 +3526,7 @@
       "StayCalendarResponse": {
         "required": [
           "facilityId",
+          "facilityName",
           "capacity",
           "stays",
           "nights"
@@ -3535,6 +3536,9 @@
           "facilityId": {
             "type": "string",
             "format": "uuid"
+          },
+          "facilityName": {
+            "type": "string"
           },
           "capacity": {
             "type": "integer",

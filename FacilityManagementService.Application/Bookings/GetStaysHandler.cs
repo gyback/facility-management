@@ -16,11 +16,11 @@ internal sealed class GetStaysHandler(
     {
         var userId = currentUser.Id;
 
-        var capacity = await dbContext.Facilities
+        var facility = await dbContext.Facilities
             .Where(facility =>
                 facility.Id == query.FacilityId &&
                 facility.Members.Any(member => member.UserId == userId))
-            .Select(facility => (int?)facility.Capacity)
+            .Select(facility => new { facility.Name, facility.Capacity })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException();
 
@@ -59,6 +59,6 @@ internal sealed class GetStaysHandler(
             .Where(night => night.People > 0)
             .ToArray();
 
-        return new StayCalendar(query.FacilityId, capacity, ordered, nights);
+        return new StayCalendar(query.FacilityId, facility.Name, facility.Capacity, ordered, nights);
     }
 }

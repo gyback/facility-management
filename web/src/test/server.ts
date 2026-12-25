@@ -36,7 +36,13 @@ export const stay: Schemas["StaySummaryResponse"] = {
 export function calendar(
   ...stays: Schemas["StaySummaryResponse"][]
 ): Schemas["StayCalendarResponse"] {
-  return { facilityId: lakeCabin.id, capacity: lakeCabin.capacity, stays, nights: [] };
+  return {
+    facilityId: lakeCabin.id,
+    facilityName: lakeCabin.name,
+    capacity: lakeCabin.capacity,
+    stays,
+    nights: [],
+  };
 }
 
 /** Answers as the API does for a registered user who is a member of one facility, with one stay. */

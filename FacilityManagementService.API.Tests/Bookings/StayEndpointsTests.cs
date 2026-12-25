@@ -63,6 +63,7 @@ public sealed class StayEndpointsTests : IAsyncLifetime
 
                 Query<GetStays, StayCalendar>(services, query => new StayCalendar(
                     query.FacilityId,
+                    "Lake Cabin",
                     12,
                     [
                         new StaySummary(SampleStayId, SampleUserId, "Alice", July10, July10.AddDays(2), 4, StayStatus.Tentative, false, null),
@@ -149,6 +150,7 @@ public sealed class StayEndpointsTests : IAsyncLifetime
             Token);
 
         Assert.Equal(new GetStays(SampleFacilityId, new DateOnly(2027, 7, 1), new DateOnly(2027, 8, 1)), Received<GetStays>());
+        Assert.Equal("Lake Cabin", body.GetProperty("facilityName").GetString());
         Assert.Equal(12, body.GetProperty("capacity").GetInt32());
 
         var stay = Assert.Single(body.GetProperty("stays").EnumerateArray());

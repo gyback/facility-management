@@ -1,5 +1,5 @@
 import { expectAccessible, renderApp } from "@/test/render-app";
-import { apiBaseUrl, lakeCabin, problem, server } from "@/test/server";
+import { apiBaseUrl, calendar, lakeCabin, problem, server } from "@/test/server";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -20,6 +20,16 @@ function answer(...facilities: object[]) {
 describe("FacilitiesScreen", () => {
   it("lists the facilities, and opens one", async () => {
     answer(lakeCabin, beachHouse);
+    server.use(
+      http.get(`${apiBaseUrl}/facilities/${beachHouse.id}/stays`, () =>
+        HttpResponse.json({
+          ...calendar(),
+          facilityId: beachHouse.id,
+          facilityName: beachHouse.name,
+          capacity: beachHouse.capacity,
+        }),
+      ),
+    );
     const { container } = await renderApp();
 
     const cabin = await screen.findByRole("link", { name: /Lake Cabin/ });

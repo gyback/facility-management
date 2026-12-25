@@ -78,6 +78,7 @@ public sealed class BookingsIntegrationTests(SqlServerFixture sqlServer) : IAsyn
 
         var calendar = await Query<GetStays, StayCalendar>(_member, new GetStays(_facilityId, July10, July10.AddDays(31)));
 
+        Assert.Equal("Lake Cabin", calendar.FacilityName);
         Assert.Equal(10, calendar.Capacity);
         Assert.Equal([adminsStay.Value, membersStay.Value], calendar.Stays.Select(stay => stay.Id));
         Assert.Equal("Alice", calendar.Stays[0].OwnerDisplayName);

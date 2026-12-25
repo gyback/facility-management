@@ -61,12 +61,14 @@ internal sealed record EditStayCommentRequest(string Body)
 
 internal sealed record StayCalendarResponse(
     Guid FacilityId,
+    string FacilityName,
     int Capacity,
     IReadOnlyList<StaySummaryResponse> Stays,
     IReadOnlyList<NightOccupancyResponse> Nights)
 {
     public static StayCalendarResponse From(StayCalendar calendar) => new(
         calendar.FacilityId.Value,
+        calendar.FacilityName,
         calendar.Capacity,
         calendar.Stays.Select(StaySummaryResponse.From).ToArray(),
         calendar.Nights.Select(NightOccupancyResponse.From).ToArray());
