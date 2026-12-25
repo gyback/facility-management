@@ -31,10 +31,15 @@ internal static class ApiServiceCollectionExtensions
     /// </remarks>
     public static IServiceCollection AddApi(this IServiceCollection services)
     {
-        // camelCase properties and nulls written are the web defaults already.
+        // camelCase properties and nulls written are the web defaults already. Numbers are
+        // strict: the web defaults also accept "12" for 12, which would make every number
+        // `number | string` in the OpenAPI document and the generated client (#17).
         services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
             options.SerializerOptions.Converters.Add(
-                new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
+                new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        });
 
         // Binding failures reach the exception handler as malformed-request in every
         // environment, rather than as a bare 400 outside Development.
@@ -54,6 +59,7 @@ internal static class ApiServiceCollectionExtensions
             options.AddOperationTransformer<ProblemSchemaDocumentTransformer>();
             options.AddOperationTransformer<IdempotencyKeyOperationTransformer>();
             options.AddDocumentTransformer<ProblemSchemaDocumentTransformer>();
+            options.AddDocumentTransformer<RequiredDiscriminatorDocumentTransformer>();
         });
 
         return services;

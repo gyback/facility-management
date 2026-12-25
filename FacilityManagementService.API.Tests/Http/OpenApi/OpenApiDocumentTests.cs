@@ -24,6 +24,7 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
         {
             app.MapPost("/things", CreateThing).WithName("CreateThing").ProducesProblem(StatusCodes.Status409Conflict);
             app.MapGet("/things/{thingId:guid}", (Guid thingId) => TypedResults.Ok(thingId.ToString())).WithName("GetThing");
+            app.MapPut("/things/{thingId:guid}", (Guid thingId) => TypedResults.Ok(CommandResponse.NoWarnings)).WithName("UpdateThing");
             app.MapGet("/me", () => TypedResults.Ok("me")).WithName("GetMe").AllowUnregisteredUser();
             app.MapGet("/public", () => TypedResults.Ok("ok")).WithName("GetPublic").AllowAnonymous();
         });
@@ -145,6 +146,57 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
 
         Assert.Equal("string", id.GetProperty("type").GetString());
         Assert.Equal("uuid", id.GetProperty("format").GetString());
+    }
+
+    [Fact]
+    public void A_warning_subtype_requires_its_code()
+    {
+        var mapping = Schemas.GetProperty(nameof(WarningResponse)).GetProperty("discriminator").GetProperty("mapping");
+        var subtype = mapping.GetProperty("capacity-exceeded").GetString()!.Split('/')[^1];
+
+        Assert.Contains(
+            "code",
+            Schemas.GetProperty(subtype).GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
+    [Fact]
+    public void Numbers_are_integers_not_strings()
+    {
+        var mapping = Schemas.GetProperty(nameof(WarningResponse)).GetProperty("discriminator").GetProperty("mapping");
+        var subtype = mapping.GetProperty("capacity-exceeded").GetString()!.Split('/')[^1];
+        var capacity = Schemas.GetProperty(subtype).GetProperty("properties").GetProperty("capacity");
+
+        Assert.Equal(JsonValueKind.String, capacity.GetProperty("type").ValueKind);
+        Assert.Equal("integer", capacity.GetProperty("type").GetString());
+
+        // No number anywhere may also be read from a string, which the document shows as a type
+        // array mixing "integer" or "number" with "string" (#17).
+        Assert.Empty(NumbersReadFromStrings(_document, "#"));
+    }
+
+    private static IEnumerable<string> NumbersReadFromStrings(JsonElement element, string path)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            return element.EnumerateArray().SelectMany((item, index) => NumbersReadFromStrings(item, $"{path}/{index}"));
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return [];
+        }
+
+        var found = element.EnumerateObject().SelectMany(property => NumbersReadFromStrings(property.Value, $"{path}/{property.Name}"));
+        if (element.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.Array)
+        {
+            var types = type.EnumerateArray().Select(value => value.GetString()).ToList();
+            if (types.Contains("string") && (types.Contains("integer") || types.Contains("number")))
+            {
+                found = found.Prepend(path);
+            }
+        }
+
+        return found;
     }
 
     private static IEnumerable<string?> Enum(JsonElement schema) =>

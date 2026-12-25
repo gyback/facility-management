@@ -293,9 +293,24 @@ exposes the `Location` and `Retry-After` response headers.
 The document is served at `/openapi/v1.json` in every environment,
 anonymously. Problem responses use one `Problem` schema whose `code` is the
 `ProblemCode` enum; validation errors use the `ValidationErrorCode` enum.
-Every `POST` declares the required `Idempotency-Key` header. Writing the
-document at build time for the client generator is
-[#17](https://github.com/gyback/facility-management/issues/17).
+Every `POST` declares the required `Idempotency-Key` header. The discriminator
+of a polymorphic contract, such as a warning's `code`, is required in each
+subtype, so the generated client can narrow the union on it.
+
+Every build of the API also writes the document to
+[`web/src/api/openapi.json`](../web/src/api/openapi.json), and the frontend's
+TypeScript types are generated from that file
+([ADR-0021](../docs/adr/0021-build-the-frontend-as-a-react-single-page-app-with-vite.md),
+see [`web/README.md`](../web/README.md)). Both files are committed, and CI
+fails if either is out of date. A change to a contract therefore shows up in
+the pull request as a diff of `openapi.json`. Build-time generation starts
+the host without configuration, so in that run, and only in that run, the
+settings are not validated on start (`BuildTimeDocument`). The Docker build
+turns generation off.
+
+Numbers are strict on the wire: `"12"` is not accepted for `12`. The web
+defaults would accept both, which would make every number `number | string`
+in the generated client.
 
 ## Catalogue
 

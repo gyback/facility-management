@@ -5,9 +5,20 @@
         <UserSecretsId>5d0b7c1e-3f4a-4b8e-9a61-2c7f0e8d4b93</UserSecretsId>
     </PropertyGroup>
 
+    <!-- Every build writes the OpenAPI document next to the frontend's generated client (#17,
+         ADR-0021). CI regenerates both and fails if they differ from what is committed. -->
+    <PropertyGroup>
+        <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../web/src/api</OpenApiDocumentsDirectory>
+        <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
     </ItemGroup>
 
     <ItemGroup>

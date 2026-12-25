@@ -1,6 +1,7 @@
 using FacilityManagementService.API;
 using FacilityManagementService.API.Bookings;
 using FacilityManagementService.API.Facilities;
+using FacilityManagementService.API.Http.OpenApi;
 using FacilityManagementService.API.Operations;
 using FacilityManagementService.API.Users;
 using FacilityManagementService.Application;
@@ -24,6 +25,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
 builder.Services.AddApi();
+builder.Services.SkipStartupValidationWhenGenerating();
 
 var app = builder.Build();
 

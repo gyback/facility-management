@@ -15,11 +15,12 @@ COPY ["FacilityManagementService.Infrastructure/FacilityManagementService.Infras
 RUN dotnet restore "FacilityManagementService.API/FacilityManagementService.API.csproj"
 COPY . .
 WORKDIR "/src/FacilityManagementService.API"
-RUN dotnet build "./FacilityManagementService.API.csproj" -c $BUILD_CONFIGURATION -o /app/build
+# The OpenAPI document for the frontend is written by CI's build, not inside the image (#17).
+RUN dotnet build "./FacilityManagementService.API.csproj" -c $BUILD_CONFIGURATION -o /app/build /p:OpenApiGenerateDocuments=false
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./FacilityManagementService.API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "./FacilityManagementService.API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false /p:OpenApiGenerateDocuments=false
 
 FROM base AS final
 WORKDIR /app

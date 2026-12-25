@@ -192,6 +192,17 @@ public sealed class StayEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Create_stay_with_a_number_sent_as_a_string_is_a_malformed_request()
+    {
+        using var request = Post(
+            $"/facilities/{SampleFacilityId.Value}/stays",
+            new { arrival = "2027-07-10", departure = "2027-07-13", partySize = "4", status = "tentative", isExclusive = false });
+
+        await Http.Problems.ProblemResponseTests.SendForProblemAsync(_client, request, HttpStatusCode.BadRequest, "malformed-request");
+        Assert.Empty(_received);
+    }
+
+    [Fact]
     public async Task Get_stays_without_a_range_is_a_malformed_request()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/facilities/{SampleFacilityId.Value}/stays");
