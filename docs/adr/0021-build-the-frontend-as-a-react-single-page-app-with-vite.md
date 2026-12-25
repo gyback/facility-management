@@ -538,7 +538,8 @@ starting from zero.
   with openapi-typescript and openapi-fetch, committed and checked in CI
   ([#17](https://github.com/gyback/facility-management/issues/17)).
 - Scaffold `web/` with the stack above, the client wrapper, sign-in and
-  `config.json`, and add its lint, type check, test and build to CI.
+  `config.json`, and add its lint, type check, test and build to CI
+  ([#93](https://github.com/gyback/facility-management/issues/93)).
 - Build the `web` image, push it to GHCR, and add it to the Compose stack
   ([#88](https://github.com/gyback/facility-management/issues/88)).
 - Deploy the build to Static Web Apps from the production workflow, with
@@ -547,7 +548,8 @@ starting from zero.
   ([#13](https://github.com/gyback/facility-management/issues/13)).
 - Have the bootstrap command and the invitation endpoints give the full
   invitation link with the token in the fragment, which needs the frontend's
-  base URL in the API's configuration.
+  base URL in the API's configuration
+  ([#94](https://github.com/gyback/facility-management/issues/94)).
 - Design the calendar view for overlapping stays
   ([#10](https://github.com/gyback/facility-management/issues/10)).
 - Add the cold-start explanation to the help page
