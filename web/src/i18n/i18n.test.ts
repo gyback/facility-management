@@ -76,28 +76,31 @@ describe("errorMessage", () => {
 });
 
 describe("validationMessage", () => {
-  // As the API sends it. The generated type says that parameters is always empty.
-  const error = (code: string, parameters = {}) =>
-    ({ code, message: "Server text", parameters }) as ValidationError;
+  const message = "Server text";
 
   it("fills in the parameters", () => {
-    expect(validationMessage(intl, error("too-long", { maxLength: 4000 }))).toBe(
-      "Use at most 4,000 characters.",
-    );
-    expect(validationMessage(intl, error("out-of-range", { minimum: 1, maximum: 50 }))).toBe(
-      "Must be between 1 and 50.",
-    );
+    expect(
+      validationMessage(intl, { code: "too-long", message, parameters: { maxLength: 4000 } }),
+    ).toBe("Use at most 4,000 characters.");
+    expect(
+      validationMessage(intl, {
+        code: "out-of-range",
+        message,
+        parameters: { minimum: 1, maximum: 50 },
+      }),
+    ).toBe("Must be between 1 and 50.");
   });
 
   it("formats dates", () => {
     const parameters = { minimum: "2027-07-11", maximum: "2028-07-10" };
-    expect(validationMessage(intl, error("out-of-range", parameters))).toBe(
+    expect(validationMessage(intl, { code: "date-out-of-range", message, parameters })).toBe(
       "Must be between Sun, Jul 11, 2027 and Mon, Jul 10, 2028.",
     );
   });
 
   it("never shows the server's text for an unknown code", () => {
-    expect(validationMessage(intl, error("from-a-newer-api"))).toBe(en["errors.rejected"]);
+    const error = { code: "from-a-newer-api", message, parameters: {} } as unknown;
+    expect(validationMessage(intl, error as ValidationError)).toBe(en["errors.rejected"]);
   });
 });
 

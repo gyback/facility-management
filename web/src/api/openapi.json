@@ -2865,6 +2865,43 @@
           }
         }
       },
+      "DateOutOfRangeError": {
+        "required": [
+          "code",
+          "message",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "date-out-of-range"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "parameters": {
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "string",
+                "format": "date"
+              },
+              "maximum": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "description": "The values the error's text needs."
+          }
+        }
+      },
       "DeletedStayResponse": {
         "required": [
           "id",
@@ -3173,6 +3210,38 @@
           }
         }
       },
+      "MustBeAfterError": {
+        "required": [
+          "code",
+          "message",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "must-be-after"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "parameters": {
+            "required": [
+              "otherProperty"
+            ],
+            "type": "object",
+            "properties": {
+              "otherProperty": {
+                "type": "string",
+                "description": "The camelCase name of the other property."
+              }
+            },
+            "description": "The values the error's text needs."
+          }
+        }
+      },
       "NightOccupancyResponse": {
         "required": [
           "night",
@@ -3241,6 +3310,67 @@
           },
           "traceId": {
             "type": "string"
+          }
+        }
+      },
+      "OtherValidationError": {
+        "required": [
+          "code",
+          "message",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "required",
+              "unknown-value"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "description": "Always empty."
+          }
+        }
+      },
+      "OutOfRangeError": {
+        "required": [
+          "code",
+          "message",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "out-of-range"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "parameters": {
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "maximum": {
+                "type": "integer",
+                "format": "int32"
+              }
+            },
+            "description": "The values the error's text needs."
           }
         }
       },
@@ -3558,6 +3688,38 @@
           }
         }
       },
+      "TooLongError": {
+        "required": [
+          "code",
+          "message",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "too-long"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "parameters": {
+            "required": [
+              "maxLength"
+            ],
+            "type": "object",
+            "properties": {
+              "maxLength": {
+                "type": "integer",
+                "format": "int32"
+              }
+            },
+            "description": "The values the error's text needs."
+          }
+        }
+      },
       "UpdateCurrentUserRequest": {
         "required": [
           "displayName"
@@ -3570,31 +3732,33 @@
         }
       },
       "ValidationError": {
-        "required": [
-          "code",
-          "message",
-          "parameters"
-        ],
-        "type": "object",
-        "properties": {
-          "code": {
-            "$ref": "#/components/schemas/ValidationErrorCode"
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TooLongError"
           },
-          "message": {
-            "type": "string"
+          {
+            "$ref": "#/components/schemas/OutOfRangeError"
           },
-          "parameters": {
-            "type": "object",
-            "description": "The values the error's text needs, e.g. maxLength."
+          {
+            "$ref": "#/components/schemas/DateOutOfRangeError"
+          },
+          {
+            "$ref": "#/components/schemas/MustBeAfterError"
+          },
+          {
+            "$ref": "#/components/schemas/OtherValidationError"
           }
-        }
+        ],
+        "description": "An error of one property. Switch on code; never show message to users."
       },
       "ValidationErrorCode": {
         "enum": [
+          "date-out-of-range",
           "must-be-after",
           "out-of-range",
           "required",
-          "too-long"
+          "too-long",
+          "unknown-value"
         ],
         "type": "string"
       },

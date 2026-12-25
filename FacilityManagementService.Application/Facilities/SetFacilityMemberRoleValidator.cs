@@ -9,10 +9,7 @@ internal sealed class SetFacilityMemberRoleValidator : IValidator<SetFacilityMem
     {
         if (!Enum.IsDefined(command.Role))
         {
-            yield return ValidationError.OutOfRange(
-                nameof(SetFacilityMemberRole.Role),
-                nameof(FacilityRole.Member),
-                nameof(FacilityRole.Administrator));
+            yield return ValidationError.UnknownValue(nameof(SetFacilityMemberRole.Role));
         }
     }
 }

@@ -24,7 +24,7 @@ public sealed class StayValidatorTests
             [
                 ValidationError.MustBeAfter(nameof(CreateStay.Departure), nameof(CreateStay.Arrival)),
                 ValidationError.OutOfRange(nameof(CreateStay.PartySize), Domain.Bookings.Stay.MinPartySize, Domain.Bookings.Stay.MaxPartySize),
-                ValidationError.OutOfRange(nameof(CreateStay.Status), nameof(StayStatus.Tentative), nameof(StayStatus.Confirmed)),
+                ValidationError.UnknownValue(nameof(CreateStay.Status)),
                 ValidationError.TooLong(nameof(CreateStay.Note), Domain.Bookings.Stay.MaxNoteLength),
             ],
             new CreateStayValidator().Validate(new CreateStay(
@@ -44,7 +44,7 @@ public sealed class StayValidatorTests
             new RescheduleStay(Stay, July10, July10.AddDays(Domain.Bookings.Stay.MaxNights + 1))).ToList();
 
         ValidationAssertions.Equal(
-            [ValidationError.OutOfRange(nameof(RescheduleStay.Departure), July10.AddDays(1), July10.AddDays(Domain.Bookings.Stay.MaxNights))],
+            [ValidationError.DateOutOfRange(nameof(RescheduleStay.Departure), July10.AddDays(1), July10.AddDays(Domain.Bookings.Stay.MaxNights))],
             errors);
         Assert.Empty(new RescheduleStayValidator().Validate(
             new RescheduleStay(Stay, July10, July10.AddDays(Domain.Bookings.Stay.MaxNights))));

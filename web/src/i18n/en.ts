@@ -106,13 +106,13 @@ export const en = {
   "problems.user-not-registered": "You need an invitation to do this.",
   "problems.validation-failed": "Some of the details need to be corrected.",
 
+  // The dates are already formatted.
+  "validation.date-out-of-range": "Must be between {minimum} and {maximum}.",
   "validation.must-be-after": "Must be later.",
   "validation.out-of-range": "Must be between {minimum, number} and {maximum, number}.",
   "validation.required": "This is required.",
   "validation.too-long": "Use at most {maxLength, plural, one {# character} other {# characters}}.",
-
-  // For an out-of-range error on a date. The dates are already formatted.
-  "out-of-range-dates": "Must be between {minimum} and {maximum}.",
+  "validation.unknown-value": "Choose one of the options.",
 
   // For a warning code that this build does not know. The command succeeded.
   "unknown-warning":

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace FacilityManagementService.Application.Validation;
@@ -36,13 +37,28 @@ public sealed record ValidationError(
             $"Must be at most {maxLength} characters.",
             new Dictionary<string, object> { ["maxLength"] = maxLength });
 
-    /// <summary>The property's value is outside <paramref name="minimum"/> to <paramref name="maximum"/>.</summary>
-    public static ValidationError OutOfRange(string propertyName, object minimum, object maximum) =>
+    /// <summary>The property's number is outside <paramref name="minimum"/> to <paramref name="maximum"/>.</summary>
+    public static ValidationError OutOfRange(string propertyName, int minimum, int maximum) =>
         new(
             propertyName,
             ValidationCodes.OutOfRange,
             $"Must be between {minimum} and {maximum}.",
             new Dictionary<string, object> { ["minimum"] = minimum, ["maximum"] = maximum });
+
+    /// <summary>The property's date is outside <paramref name="minimum"/> to <paramref name="maximum"/>.</summary>
+    /// <remarks>
+    /// Not <see cref="OutOfRange"/>, so the frontend knows from the code that the bounds are dates.
+    /// </remarks>
+    public static ValidationError DateOutOfRange(string propertyName, DateOnly minimum, DateOnly maximum) =>
+        new(
+            propertyName,
+            ValidationCodes.DateOutOfRange,
+            string.Create(CultureInfo.InvariantCulture, $"Must be between {minimum:yyyy-MM-dd} and {maximum:yyyy-MM-dd}."),
+            new Dictionary<string, object> { ["minimum"] = minimum, ["maximum"] = maximum });
+
+    /// <summary>The property's value is not one of its enum's values.</summary>
+    public static ValidationError UnknownValue(string propertyName) =>
+        new(propertyName, ValidationCodes.UnknownValue, "Is not one of the allowed values.");
 
     /// <summary>
     /// The property's value is not after the value of <paramref name="otherPropertyName"/>,

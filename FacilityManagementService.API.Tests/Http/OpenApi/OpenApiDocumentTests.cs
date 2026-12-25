@@ -81,6 +81,60 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
                 .GetProperty("items").GetProperty("$ref").GetString());
     }
 
+    /// <summary>An error of every validation code, as the validators create it.</summary>
+    private static readonly ValidationError[] ValidationErrors =
+    [
+        ValidationError.Required("Name"),
+        ValidationError.TooLong("Name", 100),
+        ValidationError.OutOfRange("Capacity", 1, 100),
+        ValidationError.DateOutOfRange("Departure", new DateOnly(2027, 7, 11), new DateOnly(2028, 7, 10)),
+        ValidationError.MustBeAfter("Departure", "Arrival"),
+        ValidationError.UnknownValue("Role"),
+    ];
+
+    [Fact]
+    public void A_validation_error_is_a_union_with_each_code_in_exactly_one_schema()
+    {
+        Assert.Equal(
+            ValidationCodes.All.Order(StringComparer.Ordinal),
+            UnionSchemas("ValidationError").SelectMany(CodesOf).Order(StringComparer.Ordinal));
+        Assert.All(UnionSchemas("ValidationError"), schema =>
+            Assert.Equal(["code", "message", "parameters"], Required(schema).Order()));
+    }
+
+    [Fact]
+    public void Each_validation_code_declares_the_parameters_its_errors_carry()
+    {
+        Assert.Equal(ValidationCodes.All.Order(), ValidationErrors.Select(error => error.Code).Order());
+
+        Assert.All(ValidationErrors, error =>
+        {
+            var schema = Assert.Single(UnionSchemas("ValidationError"), schema => CodesOf(schema).Contains(error.Code))
+                .GetProperty("properties").GetProperty("parameters");
+            var declared = schema.TryGetProperty("properties", out var properties)
+                ? properties.EnumerateObject().ToDictionary(property => property.Name, property => TypeOf(property.Value))
+                : [];
+            var carried = (error.Parameters ?? new Dictionary<string, object>())
+                .ToDictionary(parameter => parameter.Key, parameter => WireTypeOf(parameter.Value));
+
+            Assert.Equal(carried, declared);
+            Assert.Equal(
+                carried.Keys.Order<string?>(),
+                schema.TryGetProperty("required", out _) ? Required(schema).Order() : []);
+        });
+    }
+
+    private static string? TypeOf(JsonElement schema) =>
+        schema.TryGetProperty("format", out var format) ? format.GetString() : schema.GetProperty("type").GetString();
+
+    private static string? WireTypeOf(object parameter) => parameter switch
+    {
+        int => "int32",
+        DateOnly => "date",
+        string => "string",
+        _ => throw new ArgumentException($"No wire type for {parameter.GetType()}.", nameof(parameter)),
+    };
+
     [Fact]
     public void An_exclusive_overlap_declares_the_rules_parameters_as_optional()
     {
@@ -234,15 +288,17 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
         return found;
     }
 
-    private IEnumerable<JsonElement> ProblemSchemas() =>
-        Schemas.GetProperty("Problem").GetProperty("oneOf").EnumerateArray()
+    private IEnumerable<JsonElement> ProblemSchemas() => UnionSchemas("Problem");
+
+    private IEnumerable<JsonElement> UnionSchemas(string union) =>
+        Schemas.GetProperty(union).GetProperty("oneOf").EnumerateArray()
             .Select(schema => Schemas.GetProperty(schema.GetProperty("$ref").GetString()!.Split('/')[^1]));
 
     private JsonElement ProblemSchemaOf(string code) =>
         Assert.Single(ProblemSchemas(), schema => CodesOf(schema).Contains(code));
 
-    private static IEnumerable<string?> CodesOf(JsonElement problemSchema) =>
-        Enum(problemSchema.GetProperty("properties").GetProperty("code"));
+    private static IEnumerable<string?> CodesOf(JsonElement schema) =>
+        Enum(schema.GetProperty("properties").GetProperty("code"));
 
     private static IEnumerable<string?> Required(JsonElement schema) =>
         schema.GetProperty("required").EnumerateArray().Select(name => name.GetString());

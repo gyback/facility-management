@@ -142,15 +142,19 @@ describe("CreateStayScreen", () => {
   });
 
   it("shows the API's validation errors at their fields", async () => {
-    const error = (code: string, parameters: object) => [
-      { code, message: "Server text", parameters } as never,
-    ];
+    const message = "Server text";
     answer(() =>
       problem(400, "validation-failed", {
         errors: {
-          departure: error("out-of-range", { minimum: "2028-03-02", maximum: "2029-03-02" }),
-          partySize: error("out-of-range", { minimum: 1, maximum: 1000 }),
-          note: error("too-long", { maxLength: 1000 }),
+          departure: [
+            {
+              code: "date-out-of-range",
+              message,
+              parameters: { minimum: "2028-03-02", maximum: "2029-03-02" },
+            },
+          ],
+          partySize: [{ code: "out-of-range", message, parameters: { minimum: 1, maximum: 1000 } }],
+          note: [{ code: "too-long", message, parameters: { maxLength: 1000 } }],
         },
       }),
     );
