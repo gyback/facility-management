@@ -99,8 +99,10 @@ internal static class StayEndpoints
 - Validation stays in Application validators; there are no data
   annotations. The API only rejects a body it cannot parse, a body without
   a `[JsonRequired]` field, or a query string value of the wrong type, as
-  `malformed-request`. Mark a field `[JsonRequired]` when its default is a
-  valid value, so that leaving it out cannot change data by accident.
+  `malformed-request`. Mark a field the client must send `[JsonRequired]`
+  when its default is a valid value, so that leaving it out cannot change
+  data by accident. A field that is optional by design is nullable and
+  defaults to `null` instead.
 
 ## Command responses and warnings
 
