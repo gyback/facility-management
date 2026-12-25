@@ -113,6 +113,19 @@ describe("AcceptInvitationScreen", () => {
     expect(requests).toMatchObject([{ body: { token: "secret-1", displayName: null } }]);
   });
 
+  it.each([
+    ["signing in failed", "/auth/callback?error=access_denied&state=unknown"],
+    ["signing out to use another account", "/"],
+  ])("comes back to the invitation after %s", async (_, address) => {
+    await renderApp({ signedIn: false, path: link });
+    cleanup();
+    const { signIn } = await renderApp({ signedIn: false, path: address });
+
+    expect(await screen.findByText(/You’ve been invited\./)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(signIn).toHaveBeenCalledWith({ state: { returnTo: path } });
+  });
+
   it("asks for a name only if there is none to fall back on", async () => {
     const requests = answer();
     await renderApp({ path: link });
