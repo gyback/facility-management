@@ -11,7 +11,7 @@ import {
 } from "@/test/server";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 type Schemas = components["schemas"];
@@ -175,6 +175,26 @@ describe("StayScreen", () => {
 
     expect(await screen.findByText("Your change is saved.")).toBeInTheDocument();
     expect(state.requests).toEqual(['PUT party-size {"partySize":41}']);
+  });
+
+  it("starts from the saved dates before the stay is loaded again", async () => {
+    const state = serve(ownStay);
+    await renderApp({ path });
+    await click("Change arrival and departure");
+    fireEvent.change(screen.getByLabelText("Arrival"), { target: { value: "2027-07-09" } });
+    server.use(http.get(stayUrl, () => delay("infinite")));
+    await save();
+    await screen.findByText("Your change is saved.");
+    expect(detail("Arrival and departure")).toHaveTextContent("Fri, Jul 9, 2027");
+
+    await click("Change arrival and departure");
+    fireEvent.change(screen.getByLabelText("Departure"), { target: { value: "2027-07-14" } });
+    await save();
+    await waitFor(() => {
+      expect(state.requests[1]).toBe(
+        'PUT nights {"arrival":"2027-07-09","departure":"2027-07-14"}',
+      );
+    });
   });
 
   it("shows a warning after a reschedule, until the next change", async () => {

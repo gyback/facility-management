@@ -106,6 +106,7 @@ export function ChangeStay({
   onSaved,
 }: StayActionProps & { change: StayChange; onSaved: (warnings: Warning[]) => void }) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const refresh = useRefreshStay(stay.id);
   const [open, setOpen] = useState(false);
   const form = useForm<StayValues>({ defaultValues: valuesOf(stay) });
@@ -119,6 +120,12 @@ export function ChangeStay({
   const save = (values: StayValues) => {
     changeStay.run(values, {
       onSuccess: ({ warnings }) => {
+        // The stay is being loaded again. Until then the old values would be on the screen, and in
+        // the dialog if it is opened again, where saving one date would put the other one back.
+        queryClient.setQueryData<Stay>(
+          stayKey(stay.id),
+          (old) => old && { ...old, ...values, note: noteFrom(values.note) },
+        );
         setOpen(false);
         onSaved(warnings);
       },
