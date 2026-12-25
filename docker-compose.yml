@@ -4,6 +4,9 @@ name: facility-management
 
 x-api-image: &api-image ${API_IMAGE:-ghcr.io/gyback/facility-management/api:latest}
 
+# The api container and the browser must use the same address (see the oidc service).
+x-oidc-authority: &oidc-authority http://${OIDC_HOST:-oidc.localhost}:${OIDC_PORT:-8080}/default
+
 # Settings shared by the api and migrate containers. Any other API setting (Section__Key=value),
 # including the CommandResults keys, goes in .env and reaches both containers through env_file.
 # The values below take precedence over the same keys in .env.
@@ -13,7 +16,7 @@ x-api-environment: &api-environment
   Database__Authentication: Password
   Database__User: sa
   Database__Password: ${DB_SA_PASSWORD:?Set DB_SA_PASSWORD in .env (see .env.example)}
-  Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost:5173}
+  Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost:${WEB_PORT:-5173}}
 
 x-api-env-file: &api-env-file
   - path: .env
@@ -86,7 +89,7 @@ services:
     image: *api-image
     environment:
       <<: *api-environment
-      Authentication__Authority: http://${OIDC_HOST:-oidc.localhost}:${OIDC_PORT:-8080}/default
+      Authentication__Authority: *oidc-authority
       Authentication__Audience: ${OIDC_AUDIENCE:-facility-management-api}
       Authentication__Provider: mock
       Authentication__SubjectClaim: sub
@@ -104,7 +107,23 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # The web frontend joins this stack once it has an image (ADR-0006, #88).
+  # The web frontend (ADR-0021). The browser, not this container, calls the API and the mock.
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/gyback/facility-management/web:latest}
+    environment:
+      WEB_API_BASE_URL: ${WEB_API_BASE_URL:-http://localhost:${API_PORT:-5102}}
+      WEB_OIDC_AUTHORITY: *oidc-authority
+      WEB_OIDC_CLIENT_ID: facility-management-web
+      WEB_OIDC_SCOPES: openid profile offline_access
+    ports:
+      - ${WEB_PORT:-5173}:8080
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:8080/
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
 
 volumes:
   db-data:

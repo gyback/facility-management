@@ -1,0 +1,43 @@
+#!/bin/sh
+# Sourced by the nginx image's entrypoint before it fills in the templates. Checks the settings, so
+# a bad one stops the container instead of breaking the app in the browser, and works out the
+# origins for the Content Security Policy.
+
+# The values go into JSON and into an nginx string, so allow only characters that are safe in both.
+web_check() {
+    if [ -z "$2" ]; then
+        echo "$1 is required." >&2
+        exit 1
+    fi
+    case "$2" in
+        *[!A-Za-z0-9._~:/%\ -]*)
+            echo "$1 contains a character that is not allowed: '$2'." >&2
+            exit 1
+            ;;
+    esac
+}
+
+web_check_url() {
+    web_check "$1" "$2"
+    case "$2" in
+        *\ *) ;;
+        http://[!/]* | https://[!/]*) return 0 ;;
+    esac
+    echo "$1 must be an http or https URL: '$2'." >&2
+    exit 1
+}
+
+# https://login.example.com/tenant/v2.0 -> https://login.example.com
+web_origin() {
+    web_rest="${1#*://}"
+    echo "${1%%://*}://${web_rest%%/*}"
+}
+
+web_check_url WEB_API_BASE_URL "${WEB_API_BASE_URL:-}"
+web_check_url WEB_OIDC_AUTHORITY "${WEB_OIDC_AUTHORITY:-}"
+web_check WEB_OIDC_CLIENT_ID "${WEB_OIDC_CLIENT_ID:-}"
+web_check WEB_OIDC_SCOPES "${WEB_OIDC_SCOPES:-}"
+
+WEB_API_ORIGIN="$(web_origin "$WEB_API_BASE_URL")"
+WEB_OIDC_ORIGIN="$(web_origin "$WEB_OIDC_AUTHORITY")"
+export WEB_API_ORIGIN WEB_OIDC_ORIGIN

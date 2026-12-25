@@ -1,0 +1,40 @@
+# The routing, headers and cache rules of ADR-0021. Static Web Apps repeats them in
+# staticwebapp.config.json (#13): keep the two in step.
+
+# Files in assets/ have a hash in their name. Everything else is checked on every load.
+map $uri $web_cache_control {
+    default    "no-cache";
+    ~^/assets/ "public, max-age=31536000, immutable";
+}
+
+server {
+    listen ${WEB_HTTP_PORT};
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+
+    # An add_header inside a location would drop all of these there, so keep them together.
+    # Strict-Transport-Security is for whatever terminates HTTPS in front of this server.
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ${WEB_API_ORIGIN} ${WEB_OIDC_ORIGIN}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    # Without "always", so a missing asset's 404 is not cached for a year.
+    add_header Cache-Control $web_cache_control;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    # A page from before a deployment may ask for a script that is gone. It must not get HTML.
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    # Written next to this file when the container starts.
+    location = /config.json {
+        alias /etc/nginx/conf.d/config.json;
+    }
+}

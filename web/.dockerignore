@@ -1,0 +1,4 @@
+# The image takes only the finished build and its nginx configuration.
+*
+!dist
+!nginx

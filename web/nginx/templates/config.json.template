@@ -1,0 +1,8 @@
+{
+  "apiBaseUrl": "${WEB_API_BASE_URL}",
+  "oidc": {
+    "authority": "${WEB_OIDC_AUTHORITY}",
+    "clientId": "${WEB_OIDC_CLIENT_ID}",
+    "scopes": "${WEB_OIDC_SCOPES}"
+  }
+}
