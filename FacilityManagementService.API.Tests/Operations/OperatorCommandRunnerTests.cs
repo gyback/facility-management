@@ -48,18 +48,21 @@ public sealed class OperatorCommandRunnerTests
     public async Task The_real_host_reports_missing_database_settings_without_connecting()
     {
         // Runs RunAsync's own composition root: the API's configuration, which in the test
-        // run (Production, no environment variables) has no Database section.
+        // run (Production, no environment variables) has no Database or Frontend section. Only
+        // bootstrap needs Frontend, so only Database is reported.
         var exitCode = await OperatorCommandRunner.RunAsync(["migrate"], _output, _error, TestContext.Current.CancellationToken);
 
         Assert.Equal(OperatorCommandRunner.Failure, exitCode);
-        Assert.StartsWith("The configuration is not valid: ", _error.ToString());
+        Assert.StartsWith("The configuration is not valid: Database:", _error.ToString());
         Assert.Empty(_output.ToString());
     }
 
     [Fact]
     public async Task Migrate_lists_the_migrations_applied()
     {
-        var services = Services(s => s.AddScoped<IDatabaseMigrator>(_ => new FakeMigrator(["20261012102502_InitialBaseline", "20261220122713_AddBootstrapInvitations"])));
+        var services = Services(
+            s => s.AddScoped<IDatabaseMigrator>(_ => new FakeMigrator(["20261012102502_InitialBaseline", "20261220122713_AddBootstrapInvitations"])),
+            frontendBaseUrl: null);
 
         var exitCode = await ExecuteAsync(new OperatorCommand.Migrate(), services);
 
@@ -136,9 +139,11 @@ public sealed class OperatorCommandRunnerTests
         var userId = UserId.New();
         var grant = new FakeHandler<GrantFacilityCreation, Unit>(_ => Unit.Value);
         var revoke = new FakeHandler<RevokeFacilityCreation, Unit>(_ => Unit.Value);
-        var services = Services(s => s
-            .AddSingleton<ICommandHandler<GrantFacilityCreation, Unit>>(grant)
-            .AddSingleton<ICommandHandler<RevokeFacilityCreation, Unit>>(revoke));
+        var services = Services(
+            s => s
+                .AddSingleton<ICommandHandler<GrantFacilityCreation, Unit>>(grant)
+                .AddSingleton<ICommandHandler<RevokeFacilityCreation, Unit>>(revoke),
+            frontendBaseUrl: null);
 
         Assert.Equal(OperatorCommandRunner.Success, await ExecuteAsync(new OperatorCommand.GrantFacilityCreation(userId), services));
         Assert.Equal(OperatorCommandRunner.Success, await ExecuteAsync(new OperatorCommand.RevokeFacilityCreation(userId), services));
