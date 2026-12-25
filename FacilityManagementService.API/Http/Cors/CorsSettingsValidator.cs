@@ -20,8 +20,9 @@ internal sealed class CorsSettingsValidator : IValidateOptions<CorsSettings>
         return failures.Count > 0 ? ValidateOptionsResult.Fail(failures) : ValidateOptionsResult.Success;
     }
 
+    // SchemeAndServer leaves out user info, which GetLeftPart(UriPartial.Authority) keeps.
     internal static bool IsOrigin(string origin) =>
         Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
-        uri.GetLeftPart(UriPartial.Authority) == origin;
+        uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped) == origin;
 }
