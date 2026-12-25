@@ -99,6 +99,19 @@ which already has the database and frontend settings:
 docker compose run --rm migrate bootstrap --facility-name "Lake Cabin" --capacity 12
 ```
 
+`bootstrap` prints an invitation link to the web frontend. Until the frontend
+is in the stack, nothing answers at that link. Accept the invitation through
+the API instead, with the part of the link after `#token=` as the `token`:
+
+```http
+POST http://localhost:5102/invitations/accept
+Authorization: Bearer <access token from the mock OIDC server>
+Idempotency-Key: <a new UUID>
+Content-Type: application/json
+
+{ "token": "<token>", "displayName": "<your name>" }
+```
+
 `docker compose down` stops the stack and keeps the data;
 `docker compose down -v` also deletes the database.
 
