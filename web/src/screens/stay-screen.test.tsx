@@ -219,6 +219,19 @@ describe("StayScreen", () => {
     });
   });
 
+  it("has the place for the result ready, also behind a dialog", async () => {
+    serve(ownStay);
+    await renderApp({ path });
+    await click("Change status");
+    const status = within(screen.getByRole("main", { hidden: true })).getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    await save();
+
+    await waitFor(() => {
+      expect(status).toHaveTextContent("Your change is saved.");
+    });
+  });
+
   it("asks for the facility's stays again after a change", async () => {
     let reads = 0;
     serve(ownStay);

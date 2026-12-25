@@ -75,6 +75,19 @@ export function StayScreen() {
           {title}
         </h1>
         {facility && <p className="break-words text-muted-foreground">{facility.name}</p>}
+        {/* Always there, and with aria-live, which keeps it readable while a dialog hides the rest
+            of the page. Otherwise a screen reader could miss the text. */}
+        <div role="status" aria-live="polite">
+          {saved && !isDeleted && (
+            // A new element each time, or a screen reader would not read the same text again.
+            <div key={saved.number} className="flex flex-col gap-3 pt-4">
+              <p>
+                <FormattedMessage id="change-stay.done" />
+              </p>
+              <Warnings warnings={saved.warnings} />
+            </div>
+          )}
+        </div>
       </div>
       {stay.deletedAt !== null && (
         <p className="rounded-lg border p-4 font-medium">
@@ -84,17 +97,6 @@ export function StayScreen() {
           />
         </p>
       )}
-      <div role="status" className="empty:hidden">
-        {saved && !isDeleted && (
-          // A new element each time, or a screen reader would not read the same text again.
-          <div key={saved.number} className="flex flex-col gap-3">
-            <p>
-              <FormattedMessage id="change-stay.done" />
-            </p>
-            <Warnings warnings={saved.warnings} />
-          </div>
-        )}
-      </div>
       <dl className="flex flex-col divide-y rounded-lg border px-4">
         <Detail label={<FormattedMessage id="stay.owner" />}>{stay.ownerDisplayName}</Detail>
         <Detail label={<FormattedMessage id="stay.nights" />} action={changeButton("nights")}>
