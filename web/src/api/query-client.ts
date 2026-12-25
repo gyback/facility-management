@@ -4,6 +4,7 @@ import { currentUserKey } from "./queries";
 
 const MAX_RETRIES = 7;
 const MAX_TIMEOUT_RETRIES = 2;
+const MAX_DELAY_MS = 15_000;
 
 /**
  * Failures that a cold start explains (ADR-0006). Together with `retryDelay` they are retried for
@@ -33,11 +34,14 @@ export function shouldRetryCommand(failureCount: number, error: Error): boolean 
   );
 }
 
-/** 1, 2, 4, 8, 15, 15 and 15 seconds, or longer if the API asks for it. */
+/**
+ * 1, 2, 4, 8, 15, 15 and 15 seconds, or longer if the API asks for it. Never more than 15 seconds,
+ * or a gateway's `Retry-After` could turn the minute into many.
+ */
 export function retryDelay(failureCount: number, error: Error): number {
-  const backoff = Math.min(1000 * 2 ** failureCount, 15_000);
+  const backoff = 1000 * 2 ** failureCount;
   const asked = error instanceof ApiError ? (error.retryAfterSeconds ?? 0) * 1000 : 0;
-  return Math.max(backoff, Math.min(asked, 60_000));
+  return Math.min(Math.max(backoff, asked), MAX_DELAY_MS);
 }
 
 export function createQueryClient(): QueryClient {

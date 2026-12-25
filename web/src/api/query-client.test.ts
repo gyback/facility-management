@@ -55,4 +55,8 @@ describe("retryDelay", () => {
     expect(retryDelay(0, new ApiError(503, undefined, 10))).toBe(10_000);
     expect(retryDelay(4, new ApiError(503, undefined, 1))).toBe(15_000);
   });
+
+  it("does not let the API stretch the minute of retries much", () => {
+    expect(retryDelay(0, new ApiError(503, undefined, 60))).toBe(15_000);
+  });
 });
