@@ -19,13 +19,14 @@ public sealed record GetStays(FacilityId FacilityId, DateOnly From, DateOnly To)
 }
 
 /// <summary>
-/// The stays in a range of nights, with the facility's capacity and each night's occupancy, so
+/// The stays in a range of nights, with the facility's name, its capacity and each night's occupancy, so
 /// overlaps and nights over capacity can be shown (ADR-0005).
 /// </summary>
 /// <param name="Stays">The stays in order of arrival.</param>
 /// <param name="Nights">Every night in the range that has at least one person, in order.</param>
 public sealed record StayCalendar(
     FacilityId FacilityId,
+    string FacilityName,
     int Capacity,
     IReadOnlyList<StaySummary> Stays,
     IReadOnlyList<NightOccupancy> Nights);

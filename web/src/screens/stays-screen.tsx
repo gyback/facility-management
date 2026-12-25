@@ -24,10 +24,11 @@ export function StaysScreen() {
   const facilities = useQuery(facilitiesQuery(api)).data;
   const { data, error, refetch } = useQuery(staysQuery(api, facilityId, range));
 
-  // The title does without the name until it is there. Only the stays decide what can be shown.
-  const facility = facilities?.find(({ id }) => id === facilityId);
-  const title = facility
-    ? intl.formatMessage({ id: "stays.title" }, { facility: facility.name })
+  // The list has the name while another range loads, and when a range is refused. The title does
+  // without the name until either is there. Only the stays decide what can be shown.
+  const facilityName = data?.facilityName ?? facilities?.find(({ id }) => id === facilityId)?.name;
+  const title = facilityName
+    ? intl.formatMessage({ id: "stays.title" }, { facility: facilityName })
     : intl.formatMessage({ id: "stays.title-without-facility" });
   usePageTitle(title);
 

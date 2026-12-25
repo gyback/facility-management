@@ -63,6 +63,21 @@ describe("StaysScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("has the facility's name in the title without the list of facilities", async () => {
+    server.use(http.get(`${apiBaseUrl}/facilities`, () => problem(500, "internal-error")));
+    await renderApp({ path: july });
+
+    expect(await screen.findByRole("heading", { name: "Stays at Lake Cabin" })).toBeInTheDocument();
+    expect(document.title).toBe("Stays at Lake Cabin – Facility Management");
+  });
+
+  it("keeps the facility's name in the title when the range is refused", async () => {
+    server.use(http.get(staysUrl, () => problem(400, "validation-failed", { errors: {} })));
+    await renderApp({ path: july });
+
+    expect(await screen.findByRole("heading", { name: "Stays at Lake Cabin" })).toBeInTheDocument();
+  });
+
   it("puts the default range in the address, so that it can be shared", async () => {
     const ranges = recordRanges();
     await renderApp({ path });

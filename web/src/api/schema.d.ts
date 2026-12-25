@@ -605,6 +605,7 @@ export interface components {
         StayCalendarResponse: {
             /** Format: uuid */
             facilityId: string;
+            facilityName: string;
             /** Format: int32 */
             capacity: number;
             stays: components["schemas"]["StaySummaryResponse"][];
