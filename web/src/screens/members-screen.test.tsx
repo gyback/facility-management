@@ -222,6 +222,24 @@ describe("MembersScreen", () => {
     });
   });
 
+  it("follows the API when the role is put back after a refusal", async () => {
+    const state = administer();
+    server.use(http.put(`${facilityUrl}/members/:userId`, () => problem(403, "forbidden")));
+    await renderApp({ path });
+    await click("Change role of Bjorn");
+    state.members = [astrid, bjorn];
+    await userEvent.click(inDialog().getByRole("radio", { name: "Owner" }));
+    await userEvent.click(inDialog().getByRole("button", { name: "Save role" }));
+    await screen.findByRole("alert");
+    await userEvent.click(inDialog().getByRole("radio", { name: "Member" }));
+    await userEvent.click(inDialog().getByRole("button", { name: "Save role" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /^Change role/ })).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Members of Lake Cabin" })).toBeInTheDocument();
+    });
+  });
+
   it("shows a problem in place of the members", async () => {
     server.use(http.get(facilityUrl, () => problem(404, "not-found")));
     await renderApp({ path });

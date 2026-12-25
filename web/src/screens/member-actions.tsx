@@ -54,6 +54,7 @@ export function ChangeRole({
   const save = () => {
     if (role === currentRole) {
       setOpen(false);
+      if (setMemberRole.error) refresh();
       return;
     }
     setMemberRole.run(
