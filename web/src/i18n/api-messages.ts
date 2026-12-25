@@ -1,6 +1,7 @@
 import { ApiError, NetworkError } from "@/api/api-error";
 import type { ValidationError, Warning } from "@/api/client";
 import type { IntlShape } from "react-intl";
+import { formatPlainDate, isPlainDate } from "@/lib/plain-date";
 import { isMessageId, type MessageId } from "./catalogues";
 
 /** The text to show for a failed query or command. Never the server's own text (ADR-0017). */
@@ -23,6 +24,14 @@ function statusMessageId(status: number): MessageId {
 }
 
 export function validationMessage(intl: IntlShape, { code, parameters }: ValidationError): string {
+  const { minimum, maximum } = parameters as Record<string, unknown>;
+  if (code === "out-of-range" && isPlainDate(minimum) && isPlainDate(maximum)) {
+    return intl.formatMessage(
+      { id: "out-of-range-dates" },
+      { minimum: formatPlainDate(intl, minimum), maximum: formatPlainDate(intl, maximum) },
+    );
+  }
+
   const id = `validation.${code}`;
   // An unknown code falls back to the message of the 400 it came with.
   return intl.formatMessage({ id: isMessageId(id) ? id : "errors.rejected" }, parameters);

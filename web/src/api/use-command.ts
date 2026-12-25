@@ -10,6 +10,12 @@ interface CommandOptions<Input, Result> {
   invalidates?: QueryKey[];
 }
 
+/** Called for the last run only, and not once the component is gone. */
+interface RunOptions<Result> {
+  onSuccess?: (result: Result) => void;
+  onError?: (error: Error) => void;
+}
+
 /**
  * Runs a command with one idempotency key per user action (ADR-0017). Running the same input again
  * after a failure, or before the first attempt has finished, is a retry and sends the same key.
@@ -33,14 +39,17 @@ export function useCommand<Input, Result>({
     },
   });
 
-  const run = (input: Input, options?: { onSuccess?: (result: Result) => void }) => {
+  const run = (input: Input, options?: RunOptions<Result>) => {
     const inputHash = hashKey([input]);
     if (action.current?.inputHash !== inputHash) {
       action.current = { inputHash, key: crypto.randomUUID() };
     }
     mutate(
       { input, key: action.current.key },
-      { onSuccess: (result) => options?.onSuccess?.(result) },
+      {
+        onSuccess: (result) => options?.onSuccess?.(result),
+        onError: (error) => options?.onError?.(error),
+      },
     );
   };
 

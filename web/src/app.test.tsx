@@ -1,51 +1,12 @@
-import { TestIntl } from "@/test/intl";
-import { apiBaseUrl, authority, problem, registeredUser, server } from "@/test/server";
-import { render, screen, waitFor } from "@testing-library/react";
+import { createUser, expectAccessible, renderApp } from "@/test/render-app";
+import { apiBaseUrl, authority, lakeCabin, problem, registeredUser, server } from "@/test/server";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axe from "axe-core";
 import { http, HttpResponse } from "msw";
-import { User, UserManager } from "oidc-client-ts";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { App } from "./app";
-import type { SignInState } from "./auth/return-path";
-import { createServices } from "./services";
+import { UserManager } from "oidc-client-ts";
+import { describe, expect, it, vi } from "vitest";
 
-function createUser(state?: SignInState) {
-  return new User({
-    access_token: "token",
-    token_type: "Bearer",
-    profile: { sub: "astrid", iss: authority, aud: "web", exp: 0, iat: 0 },
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    userState: state,
-  });
-}
-
-async function renderApp({ signedIn = true, path = "/" } = {}) {
-  window.history.replaceState(null, "", path);
-  const services = createServices({
-    apiBaseUrl,
-    oidc: { authority, clientId: "web", scopes: "openid" },
-  });
-  if (signedIn) {
-    await services.userManager.storeUser(createUser());
-  }
-  const signIn = vi.spyOn(services.userManager, "signinRedirect").mockResolvedValue();
-  const { container } = render(<App services={services} />, { wrapper: TestIntl });
-  return { container, signIn };
-}
-
-async function expectAccessible(container: Element) {
-  // jsdom does no layout, so contrast cannot be measured here.
-  const { violations } = await axe.run(container, {
-    rules: { "color-contrast": { enabled: false } },
-  });
-  expect(violations).toEqual([]);
-}
-
-beforeEach(() => {
-  // jsdom does not implement scrolling, which the router does after navigating.
-  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-});
+const home = "Stays at Lake Cabin";
 
 describe("signed out", () => {
   it("shows the sign-in screen and comes back to the same page", async () => {
@@ -73,12 +34,14 @@ describe("signed out", () => {
 describe("signing in", () => {
   it("returns to the original page and takes the code out of the address", async () => {
     vi.spyOn(UserManager.prototype, "signinCallback").mockResolvedValue(
-      createUser({ returnTo: "/?from=2027" }),
+      createUser({ returnTo: `/facilities/${lakeCabin.id}?from=2027-07-01&to=2027-08-01` }),
     );
     await renderApp({ path: "/auth/callback?code=code-1&state=state-1" });
 
-    expect(await screen.findByText("Lake Cabin")).toBeInTheDocument();
-    expect(window.location.pathname + window.location.search).toBe("/?from=2027");
+    expect(await screen.findByRole("heading", { name: home })).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe(
+      `/facilities/${lakeCabin.id}?from=2027-07-01&to=2027-08-01`,
+    );
   });
 });
 
@@ -100,14 +63,6 @@ describe("signing out", () => {
 });
 
 describe("signed in", () => {
-  it("shows the user's facilities", async () => {
-    const { container } = await renderApp();
-
-    expect(await screen.findByText("Lake Cabin")).toBeInTheDocument();
-    expect(screen.getByText("Sleeps 12 people")).toBeInTheDocument();
-    await expectAccessible(container);
-  });
-
   it("shows a page for an address that does not exist", async () => {
     await renderApp({ path: "/nowhere" });
 
@@ -125,7 +80,7 @@ describe("signed in", () => {
 
     server.resetHandlers();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Lake Cabin")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: home })).toBeInTheDocument();
   });
 
   it("shows a translated failure when a screen crashes, never the exception", async () => {
@@ -161,7 +116,7 @@ describe("not registered", () => {
       await screen.findByRole("heading", { name: "Ask for an invitation" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    expect(screen.queryByText("Your places")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: home })).not.toBeInTheDocument();
     await expectAccessible(container);
   });
 

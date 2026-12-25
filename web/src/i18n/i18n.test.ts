@@ -9,11 +9,17 @@ import { en } from "./en";
 describe("the source catalogue", () => {
   // Every value that any message uses. A new one has to be added here.
   const values = {
+    app: "Facility Management",
+    arrival: "Sat, Jul 10, 2027",
     capacity: 12,
+    departure: "Mon, Jul 12, 2027",
+    facility: "Lake Cabin",
     maximum: 100,
     maxLength: 4000,
     minimum: 1,
     nights: 2,
+    page: "Your places",
+    people: 4,
     traceId: "trace-1",
   };
 
@@ -61,6 +67,13 @@ describe("validationMessage", () => {
     );
     expect(validationMessage(intl, error("out-of-range", { minimum: 1, maximum: 50 }))).toBe(
       "Must be between 1 and 50.",
+    );
+  });
+
+  it("formats dates", () => {
+    const parameters = { minimum: "2027-07-11", maximum: "2028-07-10" };
+    expect(validationMessage(intl, error("out-of-range", parameters))).toBe(
+      "Must be between Sun, Jul 11, 2027 and Mon, Jul 10, 2028.",
     );
   });
 

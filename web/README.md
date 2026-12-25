@@ -81,9 +81,14 @@ on `localhost`.
 | `src/auth/` | Sign-in, token renewal, and the gates in front of the screens. |
 | `src/components/` | Shared components. `ui/` holds the ones copied from shadcn/ui. |
 | `src/config/` | Reading `config.json`. |
-| `src/forms/` | Putting the API's validation errors on a form's fields. |
+| `src/forms/` | Form fields, the checks on dates, and putting the API's validation errors on fields. |
 | `src/i18n/` | The message catalogues, and the messages for the API's codes. |
+| `src/lib/` | Helpers, such as `plain-date.ts` for dates without a time. |
 | `src/screens/` | One component per screen. `src/router.tsx` maps URLs to them. |
+
+A date without a time, such as a night, stays the `yyyy-MM-dd` string that the
+API sends. Calculate with it and format it with `src/lib/plain-date.ts`, never
+with a `Date` of its own (ADR-0021).
 
 Every text shown to users is a message in `src/i18n/en.ts`; ESLint rejects
 literal text in JSX.
