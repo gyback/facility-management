@@ -186,11 +186,14 @@ export function CreateStayScreen() {
           <Button type="submit" disabled={createStay.isPending}>
             <FormattedMessage id="create-stay.action" />
           </Button>
-          <Button asChild variant="ghost">
-            <Link to="/facilities/$facilityId" params={{ facilityId }}>
-              <FormattedMessage id="create-stay.cancel" />
-            </Link>
-          </Button>
+          {/* Leaving would not stop the command, and would lose its warnings. */}
+          {!createStay.isPending && (
+            <Button asChild variant="ghost">
+              <Link to="/facilities/$facilityId" params={{ facilityId }}>
+                <FormattedMessage id="create-stay.cancel" />
+              </Link>
+            </Button>
+          )}
         </div>
         {createStay.isPending && <Saving />}
       </form>

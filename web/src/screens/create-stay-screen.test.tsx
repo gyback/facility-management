@@ -230,6 +230,7 @@ describe("CreateStayScreen", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save stay" }));
       expect(await screen.findByRole("status")).toHaveTextContent("Saving…");
       expect(screen.getByRole("button", { name: "Save stay" })).toBeDisabled();
+      expect(screen.queryByRole("link", { name: "Cancel" })).not.toBeInTheDocument();
 
       await vi.advanceTimersByTimeAsync(4_100);
       expect(await screen.findByText(/^Waking up the service\./)).toBeInTheDocument();
