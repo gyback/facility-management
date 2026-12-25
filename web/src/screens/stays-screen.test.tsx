@@ -54,6 +54,32 @@ describe("StaysScreen", () => {
     await expectAccessible(container);
   });
 
+  it("goes from a stay on the calendar to its details", async () => {
+    // Within one week, so it has one bar.
+    const midweek = { ...stay, arrival: "2027-07-13", departure: "2027-07-15" };
+    server.use(http.get(staysUrl, () => HttpResponse.json(calendar(midweek))));
+    await renderApp({ path: july });
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Bjorn/ }));
+
+    expect(screen.getByText("Bjorn").closest("li")).toHaveFocus();
+  });
+
+  it("moves to the nights before and after", async () => {
+    const ranges = recordRanges();
+    await renderApp({ path: july });
+    await screen.findByText("Bjorn");
+
+    await userEvent.click(screen.getByRole("link", { name: "Later" }));
+    await waitFor(() => {
+      expect(ranges.at(-1)).toBe("?from=2027-08-01&to=2027-09-01");
+    });
+    await userEvent.click(screen.getByRole("link", { name: "Earlier" }));
+    await waitFor(() => {
+      expect(window.location.search).toBe("?from=2027-07-01&to=2027-08-01");
+    });
+  });
+
   it("says so when there are none", async () => {
     server.use(http.get(staysUrl, () => HttpResponse.json(calendar())));
     await renderApp({ path: july });
@@ -149,6 +175,9 @@ describe("StaysScreen", () => {
     expect(screen.getByLabelText("Until")).toHaveAccessibleDescription(message);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByText(/Server/)).not.toBeInTheDocument();
+    // They would only lead to other ranges that are too long.
+    expect(screen.queryByRole("link", { name: "Earlier" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Later" })).not.toBeInTheDocument();
 
     const before = requests;
     await userEvent.click(screen.getByRole("button", { name: "Show" }));

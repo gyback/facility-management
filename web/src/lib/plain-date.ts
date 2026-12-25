@@ -25,6 +25,23 @@ export function addDays(date: PlainDate, days: number): PlainDate {
   return fromUtc(result);
 }
 
+/** How many days `to` is after `from`. For an arrival and a departure, the number of nights. */
+export function daysBetween(from: PlainDate, to: PlainDate): number {
+  return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000);
+}
+
+/** From 1 for Monday to 7 for Sunday, as in ISO 8601. */
+export function isoWeekday(date: PlainDate): number {
+  return toUtc(date).getUTCDay() || 7;
+}
+
+/** The day a week starts on where the locale is used, numbered like `isoWeekday`. */
+export function firstDayOfWeek(locale: string): number {
+  // Not every browser has it, and TypeScript does not know it yet. Monday is the ISO 8601 default.
+  const info: Intl.Locale & { getWeekInfo?: () => { firstDay: number } } = new Intl.Locale(locale);
+  return info.getWeekInfo?.().firstDay ?? 1;
+}
+
 /** Joins the dates that follow each other into ranges. The dates must be in order. */
 export function toRanges(dates: readonly PlainDate[]): { first: PlainDate; last: PlainDate }[] {
   const ranges: { first: PlainDate; last: PlainDate }[] = [];
@@ -55,6 +72,19 @@ export function formatPlainDateRange(intl: IntlShape, first: PlainDate, last: Pl
   return first === last
     ? formatPlainDate(intl, first)
     : intl.formatDateTimeRange(toUtc(first), toUtc(last), format);
+}
+
+/** The day of the month, such as "10", or "Jul 10" with the month. */
+export function formatPlainDay(intl: IntlShape, date: PlainDate, withMonth: boolean): string {
+  return intl.formatDate(toUtc(date), {
+    day: "numeric",
+    ...(withMonth && { month: "short" }),
+    timeZone: "UTC",
+  });
+}
+
+export function formatPlainWeekday(intl: IntlShape, date: PlainDate): string {
+  return intl.formatDate(toUtc(date), { weekday: "short", timeZone: "UTC" });
 }
 
 // Midnight UTC is only a way to calculate and format. It never leaves this file.

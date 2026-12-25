@@ -17,9 +17,12 @@ describe("the source catalogue", () => {
     maximum: 100,
     maxLength: 4000,
     minimum: 1,
+    night: "Sat, Jul 10, 2027",
     nights: 2,
+    owner: "Bjorn",
     page: "Your places",
     people: 4,
+    status: "Tentative",
     traceId: "trace-1",
   };
 

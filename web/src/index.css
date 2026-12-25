@@ -16,6 +16,9 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* For something to look at that is not an error, such as a night over capacity. */
+  --warning: oklch(0.45 0.11 60);
+  --warning-muted: oklch(0.95 0.06 85);
   --border: oklch(0.922 0 0);
   /* Darker than the border: the edge of a control needs a contrast of 3:1 (WCAG 1.4.11). */
   --input: oklch(0.6 0 0);
@@ -35,6 +38,8 @@
     --accent: oklch(0.269 0 0);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
+    --warning: oklch(0.85 0.13 85);
+    --warning-muted: oklch(0.3 0.06 70);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(0.55 0 0);
     --ring: oklch(0.6 0 0);
@@ -56,6 +61,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

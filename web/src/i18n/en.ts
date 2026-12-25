@@ -50,6 +50,25 @@ export const en = {
   "stays.status.confirmed": "Confirmed",
   "stays.exclusive": "Has the place to itself",
 
+  "stays.earlier": "Earlier",
+  "stays.later": "Later",
+  "stays.details": "All stays",
+
+  "calendar.title": "Calendar",
+  "calendar.explanation":
+    "Each column is a night. The number is how many people stay that night, tentative stays included. The place sleeps {capacity, number}.",
+  "calendar.over-capacity": "More people than the place sleeps",
+  // The dates are already formatted.
+  "calendar.nights": "Nights from {night}",
+  "calendar.stays": "Stays in the nights from {night}",
+  "calendar.night": "{night}: {people, plural, =0 {nobody} one {# person} other {# people}}",
+  "calendar.night-over":
+    "{night}: {people, plural, one {# person} other {# people}}, more than the {capacity, number} the place sleeps",
+  "calendar.bar": "{owner} ({people, number})",
+  "calendar.stay": "{owner} ({people, number}), {status}, {arrival} to {departure}. Show details",
+  "calendar.exclusive-stay":
+    "{owner} ({people, number}), {status}, has the place to itself, {arrival} to {departure}. Show details",
+
   "create-stay.title": "Add a stay",
   "create-stay.arrival": "Arrival",
   "create-stay.departure": "Departure",
