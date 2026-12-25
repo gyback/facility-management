@@ -1,0 +1,15 @@
+# What the end-to-end tests change in the stack of ../../docker-compose.yml. Paths are relative to
+# the repository root, because that file comes first (stack.ts).
+services:
+  db:
+    # The tests don't connect to it, and a development stack may use the port.
+    ports: !reset []
+
+  # Without the developer's own .env, so a run is the same on every machine.
+  migrate:
+    env_file: !override
+      - web/e2e/stack.env
+
+  api:
+    env_file: !override
+      - web/e2e/stack.env

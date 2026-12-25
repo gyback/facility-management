@@ -41,6 +41,7 @@ no screen for accepting one yet: send the token that `bootstrap` prints to
 | `pnpm lint`, `pnpm format` | ESLint, and Prettier writing its changes. CI runs `pnpm format:check`. |
 | `pnpm typecheck` | `tsc` without output. |
 | `pnpm test`, `pnpm test:watch` | Vitest with Testing Library. Mock Service Worker answers the API calls. |
+| `pnpm test:e2e` | Playwright, against the whole stack in Docker Compose. See [below](#end-to-end-tests). |
 
 ## Configuration
 
@@ -78,10 +79,38 @@ The web image (`Dockerfile`, `nginx/`) serves `dist/` with nginx and writes
 when it starts. There they are all required. See
 [Docker Compose](../docs/docker-compose.md).
 
+## End-to-end tests
+
+The tests in `e2e/` drive the app in a browser against the real API, database
+and mock OIDC server, and run axe on every screen they visit. They test the
+images `facility-management-api:dev` and `facility-management-web:dev`, so
+build both from your working copy first, from the repository root:
+
+```shell
+docker build -f FacilityManagementService.API/Dockerfile -t facility-management-api:dev .
+pnpm --dir web build
+docker build -t facility-management-web:dev web
+```
+
+Then, in `web/`:
+
+```shell
+pnpm exec playwright install --only-shell chromium   # once per Playwright version
+pnpm test:e2e
+```
+
+Every run starts its own Compose project, `facility-management-e2e`, with an
+empty database, and removes it afterwards. It has its own ports and settings
+(`e2e/stack.env`), so it can run beside a development stack. After a failure,
+`test-results/` holds the containers' logs and a trace of the browser.
+
+CI runs the tests on the images it built, and deploys only if they pass.
+
 ## Structure
 
 | Folder | What it holds |
 |---|---|
+| `e2e/` | The end-to-end tests, and the stack they run against. |
 | `src/api/` | The API client, queries and `useCommand`. |
 | `src/auth/` | Sign-in, token renewal, and the gates in front of the screens. |
 | `src/components/` | Shared components. `ui/` holds the ones copied from shadcn/ui. |

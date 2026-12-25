@@ -13,6 +13,8 @@ export default defineConfig({
   server,
   preview: server,
   test: {
+    // The tests in e2e/ are for Playwright.
+    dir: "src",
     environment: "jsdom",
     environmentOptions: { jsdom: { url: "http://localhost:5173/" } },
     setupFiles: ["src/test/setup.ts"],

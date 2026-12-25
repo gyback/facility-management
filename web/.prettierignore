@@ -1,4 +1,5 @@
 dist
+test-results
 pnpm-lock.yaml
 # Generated from the API; CI fails if they differ from what the generator writes.
 src/api/openapi.json
