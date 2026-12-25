@@ -14,6 +14,15 @@ mentions a "planned React/Next.js frontend".
 
 Forces:
 
+- **Hosting must cost nothing.** The frontend must not add a recurring cost,
+  and must not be able to run up a bill if usage spikes. At the time of
+  writing, the Static Web Apps free plan includes 100 GB of bandwidth a month
+  per subscription and has no overage billing: past its quota it stops
+  serving rather than charging. The Container Apps consumption plan includes
+  180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month per
+  subscription. The API already uses that grant, and usage past it is billed.
+  A frontend that needs its own server process at run time would draw on the
+  same grant, or need a paid plan.
 - **Nothing runs on a server in production.** ADR-0006 hosts the frontend on
   the Azure Static Web Apps free tier "as a static or single-page build, so
   no second server-rendering container is needed". The free tier serves files,
@@ -73,6 +82,11 @@ builds it once into static files. The same files are served by an nginx
 container image in Compose and deployed to Static Web Apps in production. The
 SPA reads its environment from a `config.json` file next to `index.html` at
 startup.
+
+The choice is driven by cost. A build of static files is the cheapest thing to
+host. On the Static Web Apps free plan it costs nothing, cannot be billed, uses
+none of the API's Container Apps grant, and loads while the API is still
+starting from zero.
 
 ### Framework and build
 
@@ -308,7 +322,8 @@ startup.
 - Pros: Fast first paint; data fetched on the server; a backend-for-frontend
   could keep tokens out of the browser.
 - Cons: Needs a server in production, which ADR-0006 rules out on the free
-  tier, and a second container to run, patch and keep warm; ADR-0015
+  tier, and a second container to run and patch. On Container Apps it draws
+  on the API's billable grant and has its own cold start; ADR-0015
   rejected the backend-for-frontend; nothing public to render for search
   engines.
 
@@ -326,6 +341,56 @@ startup.
 - Cons: A large download and a slow first load on phones, on top of the API's
   cold start; a much smaller component ecosystem; ADR-0002 and ADR-0017
   already chose a generated TypeScript client.
+
+### Hosting in production
+
+| | Static Web Apps free | Served by the API on Container Apps | A second container app for the frontend |
+|---|---|---|---|
+| Monthly cost at family usage | 0 | 0 | 0 |
+| Can it be billed? | No, there is no overage on the free plan | Yes, past the shared Container Apps grant | Yes, past the shared Container Apps grant |
+| First page on a cold visit | Immediate, from the CDN | Waits for the API replica to start | Waits for its own replica to start |
+| Origins | Two, so CORS and preflights | One | Two |
+| Pieces to run | API image, SWA resource, `staticwebapp.config.json` | API image only | Two images, two apps |
+
+#### Option 1: Static Web Apps free plan (chosen)
+
+- Pros: Costs nothing and cannot be billed; draws nothing from the API's
+  Container Apps grant; the app shell loads at once from the CDN, so a cold
+  API shows as a waking-up message (ADR-0006) instead of a blank page; managed
+  TLS and a custom domain are included; it is what ADR-0006 already chose.
+- Cons: A second Azure resource and deployment; two origins, so the API
+  needs CORS and every `POST` with `Authorization` or `Idempotency-Key`
+  sends a preflight (cached with `Access-Control-Max-Age`); routing,
+  headers and `config.json` are written for Static Web Apps as well as for
+  nginx.
+
+#### Option 2: Served by the API from `wwwroot`
+
+- Pros: One image and one Azure resource; one origin, so no CORS, no
+  preflights and a shorter `connect-src`; the API could serve `config.json`
+  from its own configuration (ADR-0007, constraint 1); the Compose stack
+  needs no `web` service (#88). Within the free grant, static files add a
+  negligible number of requests.
+- Cons: The API scales to zero (ADR-0006), so the first visit of the day
+  shows a blank page for the seconds the replica takes to start, before the
+  app can say anything; static files share the API's billable grant; a
+  frontend-only change needs a new API image and revision; it reverses
+  ADR-0006's hosting choice, and ADR-0015 and ADR-0017 assume two origins,
+  so it would need a superseding ADR.
+
+#### Option 3: A second container app serving the frontend
+
+- Pros: Same image as Compose; separate deployments for API and frontend.
+- Cons: Its own cold start on top of the API's, and it draws on the same
+  billable grant, with nothing gained over Option 1.
+
+#### Option 4: Another free static host (GitHub Pages, Cloudflare Pages)
+
+- Pros: Also free; Cloudflare Pages supports headers and SPA fallback.
+- Cons: GitHub Pages cannot set response headers, so no
+  `frame-ancestors` and only a `<meta>` CSP, and has no real SPA fallback.
+  Cloudflare is a second cloud account outside the Azure subscription,
+  budget alert and Terraform state, for no saving over Option 1.
 
 ### Repository
 
@@ -439,8 +504,12 @@ startup.
 
 ### Positive
 
+- Hosting the frontend in production costs nothing and cannot produce a
+  bill, and it leaves the whole Container Apps grant to the API.
 - The frontend needs nothing but a static file host, so it fits the free
-  tier and the homelab equally well, and both run the same files.
+  tier and the homelab equally well, and both run the same files. If Static
+  Web Apps ever stops being free, the same files can be served by the API or
+  any other static host without changing the code.
 - API and frontend change together, and a breaking API change fails the
   frontend's type check in the same pull request.
 - Every problem, warning and validation code has a translation, or the build
@@ -497,6 +566,8 @@ startup.
 - [Docker Compose stack](../docker-compose.md)
 - [#91: Decide the frontend stack](https://github.com/gyback/facility-management/issues/91)
 - Microsoft, [Configure Azure Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/configuration)
+- Microsoft, [Quotas in Azure Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/quotas)
+- Microsoft, [Billing in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/billing)
 - Microsoft, [Refresh tokens in the Microsoft identity platform](https://learn.microsoft.com/entra/identity-platform/refresh-tokens)
 - Next.js, [Static exports](https://nextjs.org/docs/app/guides/static-exports)
 - IETF, [OAuth 2.0 for Browser-Based Applications](https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/)
