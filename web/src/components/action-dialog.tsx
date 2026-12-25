@@ -3,6 +3,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -17,8 +18,10 @@ interface ActionDialogProps {
   /** The button that opens the dialog. */
   trigger: ReactNode;
   title: ReactNode;
-  /** What the action does, and any fields it needs. */
-  children: ReactNode;
+  /** What the action does. A screen reader reads it when the dialog opens. */
+  description?: ReactNode;
+  /** Any fields the action needs. */
+  children?: ReactNode;
   /** An extra confirmation: the action is available only once this is ticked. */
   acknowledgement?: ReactNode;
   action: ReactNode;
@@ -37,6 +40,7 @@ export function ActionDialog({
   onOpenChange,
   trigger,
   title,
+  description,
   command,
   onClosedAfterError,
   focusAfterwards,
@@ -56,7 +60,7 @@ export function ActionDialog({
     <Dialog open={open} onOpenChange={change}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
-        aria-describedby={undefined}
+        {...(description === undefined && { "aria-describedby": undefined })}
         onInteractOutside={(event) => {
           event.preventDefault();
         }}
@@ -67,6 +71,7 @@ export function ActionDialog({
         }}
       >
         <DialogTitle>{title}</DialogTitle>
+        {description !== undefined && <DialogDescription>{description}</DialogDescription>}
         <Body error={error} isPending={isPending} {...body} />
       </DialogContent>
     </Dialog>

@@ -201,15 +201,12 @@ function RevokeInvitation({
         </Button>
       }
       title={<FormattedMessage id="revoke-invitation.title" />}
+      description={<FormattedMessage id="revoke-invitation.description" />}
       action={<FormattedMessage id="revoke-invitation.open" />}
       onAction={revoke}
       command={revokeInvitation}
       onClosedAfterError={refresh}
       focusAfterwards={focusAfterwards}
-    >
-      <p>
-        <FormattedMessage id="revoke-invitation.description" />
-      </p>
-    </ActionDialog>
+    />
   );
 }

@@ -180,6 +180,9 @@ describe("MembersScreen", () => {
     await renderApp({ path });
 
     await click("Remove Bjorn");
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      /no longer see or use the place/,
+    );
     await userEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
     expect(state.requests).toEqual([]);
     await waitFor(() => {

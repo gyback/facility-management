@@ -166,6 +166,11 @@ export function RemoveMember({
           <FormattedMessage id="remove-member.title" values={{ name }} />
         )
       }
+      description={
+        <FormattedMessage
+          id={isSelf ? "remove-member.self.description" : "remove-member.description"}
+        />
+      }
       acknowledgement={
         isSelf ? <FormattedMessage id="remove-member.self.acknowledgement" /> : undefined
       }
@@ -174,12 +179,6 @@ export function RemoveMember({
       command={removeMember}
       onClosedAfterError={refresh}
       focusAfterwards={focusAfterwards}
-    >
-      <p>
-        <FormattedMessage
-          id={isSelf ? "remove-member.self.description" : "remove-member.description"}
-        />
-      </p>
-    </ActionDialog>
+    />
   );
 }
