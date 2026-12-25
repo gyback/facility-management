@@ -3,6 +3,7 @@ import { facilitiesQuery } from "@/api/queries";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
 import { useQuery } from "@tanstack/react-query";
+import { Link, Navigate } from "@tanstack/react-router";
 import { FormattedMessage } from "react-intl";
 
 export function FacilitiesScreen() {
@@ -11,6 +12,13 @@ export function FacilitiesScreen() {
   if (!data) {
     return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <Loading />;
   }
+
+  const [first, ...others] = data;
+  if (first && others.length === 0) {
+    // There is nothing to choose. `replace` keeps the Back button from returning here.
+    return <Navigate to="/facilities/$facilityId" params={{ facilityId: first.id }} replace />;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">
@@ -22,12 +30,21 @@ export function FacilitiesScreen() {
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {data.map(({ id, name, capacity }) => (
-            <li key={id} className="rounded-lg border p-4">
-              <p className="font-medium">{name}</p>
-              <p className="text-sm text-muted-foreground">
-                <FormattedMessage id="facilities.capacity" values={{ capacity }} />
-              </p>
+          {data.map(({ id, name, capacity, role }) => (
+            <li key={id}>
+              <Link
+                to="/facilities/$facilityId"
+                params={{ facilityId: id }}
+                className="block rounded-lg border p-4 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
+              >
+                <p className="font-medium break-words">{name}</p>
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage id="facilities.capacity" values={{ capacity }} />
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage id={`facilities.role.${role}`} />
+                </p>
+              </Link>
             </li>
           ))}
         </ul>

@@ -14,6 +14,8 @@ export const en = {
   "loading.waking-up":
     "Waking up the service. This can take up to a minute when nobody has used it for a while.",
 
+  saving: "Saving…",
+
   "sign-in.title": "Sign in",
   "sign-in.description": "Sign in to see your family’s places and stays.",
   "sign-in.action": "Sign in",
@@ -29,6 +31,37 @@ export const en = {
   "facilities.title": "Your places",
   "facilities.empty": "You don’t have access to any places yet.",
   "facilities.capacity": "{capacity, plural, one {Sleeps # person} other {Sleeps # people}}",
+  "facilities.role.member": "You’re a member",
+  "facilities.role.owner": "You’re an owner",
+  "facilities.role.administrator": "You’re an administrator",
+
+  "stays.title": "Stays at {facility}",
+  "stays.title-without-facility": "Stays",
+  "stays.all-facilities": "All your places",
+  "stays.create": "Add a stay",
+  "stays.range.from": "From",
+  "stays.range.to": "Until",
+  "stays.range.action": "Show",
+  "stays.empty": "Nobody has planned a stay on these dates yet.",
+  "stays.dates": "{arrival} to {departure}",
+  "stays.party-size": "{people, plural, one {# person} other {# people}}",
+  "stays.status.tentative": "Tentative",
+  "stays.status.confirmed": "Confirmed",
+  "stays.exclusive": "Has the place to itself",
+
+  "create-stay.title": "Add a stay",
+  "create-stay.arrival": "Arrival",
+  "create-stay.departure": "Departure",
+  "create-stay.party-size": "Number of people",
+  "create-stay.whole-number": "Use a whole number.",
+  "create-stay.status": "How sure are you?",
+  "create-stay.exclusive": "We want the place to ourselves. Nobody else can stay on these nights.",
+  "create-stay.note": "Note (optional)",
+  "create-stay.action": "Save stay",
+  "create-stay.cancel": "Cancel",
+
+  "stay-saved.title": "Your stay is saved",
+  "stay-saved.action": "See the stays",
 
   "not-found.title": "Page not found",
   "not-found.description": "The link may be old or mistyped.",
@@ -51,7 +84,7 @@ export const en = {
   "problems.comment-thread-deleted": "This conversation has been deleted.",
   "problems.conflict": "This was changed in the meantime. Reload and try again.",
   "problems.exclusive-stay-overlaps":
-    "These nights overlap with a stay that has the place to itself.",
+    "Some of these nights are shared with another stay, and one of the two has the place to itself.",
   "problems.forbidden": "You’re not allowed to do this.",
   "problems.idempotency-key-in-use": "This is still being saved. Please wait a moment.",
   "problems.idempotency-key-invalid": "Something unexpected happened. Please try again.",
@@ -72,6 +105,9 @@ export const en = {
   "validation.out-of-range": "Must be between {minimum, number} and {maximum, number}.",
   "validation.required": "This is required.",
   "validation.too-long": "Use at most {maxLength, plural, one {# character} other {# characters}}.",
+
+  // For an out-of-range error on a date. The dates are already formatted.
+  "out-of-range-dates": "Must be between {minimum} and {maximum}.",
 
   // For a warning code that this build does not know. The command succeeded.
   "unknown-warning":

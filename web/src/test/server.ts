@@ -21,10 +21,29 @@ export const lakeCabin: Schemas["FacilitySummaryResponse"] = {
   role: "member",
 };
 
-/** Answers as the API does for a registered user who is a member of one facility. */
+export const stay: Schemas["StaySummaryResponse"] = {
+  id: "0198c0de-0000-7000-8000-000000000003",
+  ownerId: "0198c0de-0000-7000-8000-000000000004",
+  ownerDisplayName: "Bjorn",
+  arrival: "2027-07-10",
+  departure: "2027-07-12",
+  partySize: 4,
+  status: "confirmed",
+  isExclusive: false,
+  note: null,
+};
+
+export function calendar(
+  ...stays: Schemas["StaySummaryResponse"][]
+): Schemas["StayCalendarResponse"] {
+  return { facilityId: lakeCabin.id, capacity: lakeCabin.capacity, stays, nights: [] };
+}
+
+/** Answers as the API does for a registered user who is a member of one facility, with one stay. */
 export const server = setupServer(
   http.get(`${apiBaseUrl}/users/me`, () => HttpResponse.json(registeredUser)),
   http.get(`${apiBaseUrl}/facilities`, () => HttpResponse.json([lakeCabin])),
+  http.get(`${apiBaseUrl}/facilities/:facilityId/stays`, () => HttpResponse.json(calendar(stay))),
 );
 
 export function problem(status: number, code: ProblemCode, extra: Partial<Problem> = {}) {
