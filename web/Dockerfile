@@ -1,6 +1,6 @@
 # Serves the build in dist/, which CI (or `pnpm build`) makes first: the same files go to Static Web
 # Apps, so they are never built in here (ADR-0021). Build with web/ as the context.
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 # The port nginx listens on. The WEB_ settings without a value here are required, see
 # nginx/15-web-settings.envsh.
