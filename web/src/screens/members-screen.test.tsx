@@ -314,6 +314,23 @@ describe("invitations", () => {
     ).toBeInTheDocument();
   });
 
+  it("announces every revoked invitation, also when the text is the same", async () => {
+    const state = administer();
+    state.invitations = [pending, { ...pending, id: "second", role: "member" }];
+    await renderApp({ path });
+    const text = "The invitation has been revoked.";
+    await userEvent.click(await screen.findByRole("button", { name: /^Revoke .*: Owner$/ }));
+    await userEvent.click(inDialog().getByRole("button", { name: "Revoke" }));
+    const first = await screen.findByText(text);
+    await userEvent.click(await screen.findByRole("button", { name: /^Revoke .*: Member$/ }));
+    await userEvent.click(inDialog().getByRole("button", { name: "Revoke" }));
+
+    await waitFor(() => {
+      expect(first).not.toBeInTheDocument();
+    });
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it("takes the link away when its invitation is revoked", async () => {
     administer();
     await renderApp({ path });

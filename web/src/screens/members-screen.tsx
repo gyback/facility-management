@@ -22,8 +22,11 @@ export function MembersScreen() {
   const facility = useQuery(facilityQuery(api, facilityId));
   const userId = useQuery(currentUserQuery(api)).data?.userId;
   const heading = useRef<HTMLHeadingElement>(null);
-  // What the last command did.
-  const [notice, setNotice] = useState("");
+  // What the last command did. The number tells two notices with the same text apart.
+  const [notice, setNotice] = useState({ number: 0, text: "" });
+  const showNotice = (text: string) => {
+    setNotice(({ number }) => ({ number: number + 1, text }));
+  };
 
   const title = facility.data
     ? intl.formatMessage({ id: "members.title" }, { facility: facility.data.name })
@@ -48,7 +51,7 @@ export function MembersScreen() {
   // Decides only what to show. The API decides what is allowed.
   const isAdministrator =
     facilities.data.find(({ id }) => id === facilityId)?.role === "administrator";
-  const actions = { facilityId, focusAfterwards: heading, onDone: setNotice };
+  const actions = { facilityId, focusAfterwards: heading, onDone: showNotice };
 
   return (
     <div className="flex flex-col gap-6">
@@ -63,7 +66,10 @@ export function MembersScreen() {
         <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold break-words outline-none">
           {title}
         </h1>
-        <p role="status">{notice}</p>
+        <p role="status">
+          {/* A new element each time, or a screen reader would not read the same text again. */}
+          <span key={notice.number}>{notice.text}</span>
+        </p>
       </div>
       <ul className="flex flex-col gap-3">
         {members.map((member) => {
