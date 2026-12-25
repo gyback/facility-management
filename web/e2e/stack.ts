@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // The ports are set in stack.env.
@@ -8,6 +8,17 @@ export const apiUrl = "http://localhost:5202";
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 const logFolder = fileURLToPath(new URL("../test-results/", import.meta.url));
+
+/**
+ * The environment without the variables that docker-compose.yml reads. Compose would prefer them to
+ * the values in stack.env. CI keeps them, because it chooses the images that way.
+ */
+function composeEnvironment(): NodeJS.ProcessEnv {
+  if (process.env.CI !== undefined) return process.env;
+  const composeFile = readFileSync(`${repositoryRoot}docker-compose.yml`, "utf8");
+  const names = new Set(Array.from(composeFile.matchAll(/\$\{(\w+)/g), ([, name]) => name));
+  return Object.fromEntries(Object.entries(process.env).filter(([name]) => !names.has(name)));
+}
 
 /** Runs Docker Compose on the tests' own project, never on a development or staging stack. */
 function compose(args: string[], { capture = false } = {}): string {
@@ -19,6 +30,7 @@ function compose(args: string[], { capture = false } = {}): string {
   ].flat();
   const output = execFileSync("docker", ["compose", ...options, ...args], {
     cwd: repositoryRoot,
+    env: composeEnvironment(),
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
     stdio: ["ignore", capture ? "pipe" : "inherit", "inherit"],
