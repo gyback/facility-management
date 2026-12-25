@@ -92,7 +92,8 @@ internal sealed class CreateStayValidator : IValidator<CreateStay>
 
 Every `ValidationError` has a `Code` from the shared set in `ValidationCodes`
 (`required`, `too-long`, `out-of-range`, `date-out-of-range`, `must-be-after`,
-`unknown-value`), English `Message` for developers and the typed `Parameters` its text needs, e.g. `maxLength`
+`unknown-value`), English `Message` for developers and the typed `Parameters`
+its text needs, e.g. `maxLength`
 ([ADR-0017](../docs/adr/0017-use-minimal-apis-with-problem-details-warnings-and-idempotency-keys.md)).
 The frontend translates the code; the message is never shown to users and
 must never quote user input.
