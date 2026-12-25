@@ -247,6 +247,92 @@ jobs:
           IMAGE_REPO=$(echo "${{ env.REGISTRY }}/${{ env.WEB_IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
           echo "image-ref=${IMAGE_REPO}@${{ steps.build-and-push.outputs.digest }}" >> "$GITHUB_OUTPUT"
 
+  e2e:
+    name: End-to-end tests
+    needs: [build, build-web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      # The pushed images, which are the ones that get deployed. A pull request pushes none, so the
+      # steps below build them from the same sources.
+      API_IMAGE: ${{ needs.build.outputs.image-ref || 'api:e2e' }}
+      WEB_IMAGE: ${{ needs.build-web.outputs.image-ref || 'web:e2e' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        if: github.event_name == 'pull_request'
+        uses: docker/setup-buildx-action@v4
+
+      # From the layers that the build job just cached.
+      - name: Build the API image
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: FacilityManagementService.API/Dockerfile
+          load: true
+          tags: ${{ env.API_IMAGE }}
+          cache-from: type=gha
+
+      - name: Download the web build
+        if: github.event_name == 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Build the web image
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: web
+          load: true
+          tags: ${{ env.WEB_IMAGE }}
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: web/package.json
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Run the end-to-end tests
+        working-directory: web
+        run: pnpm test:e2e
+
+      # The containers' logs, and a trace of the browser.
+      - name: Upload the test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
   terraform-plan:
     name: Terraform validate and plan
     if: github.event_name == 'pull_request'
@@ -358,7 +444,7 @@ jobs:
 
   deploy-staging:
     name: Deploy to staging (homelab)
-    needs: [build, build-web]
+    needs: [build, build-web, e2e]
     if: >-
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/master' &&
@@ -402,7 +488,7 @@ jobs:
 
   deploy-production:
     name: Deploy to production (Azure)
-    needs: [build, deploy-staging]
+    needs: [build, e2e, deploy-staging]
     if: >-
       !failure() &&
       !cancelled() &&

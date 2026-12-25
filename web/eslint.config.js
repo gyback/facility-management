@@ -8,7 +8,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  globalIgnores(["dist", "src/api/schema.d.ts"]),
+  globalIgnores(["dist", "test-results", "src/api/schema.d.ts"]),
   js.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],
