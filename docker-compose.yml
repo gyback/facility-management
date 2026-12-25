@@ -16,7 +16,7 @@ x-api-environment: &api-environment
   Database__Authentication: Password
   Database__User: sa
   Database__Password: ${DB_SA_PASSWORD:?Set DB_SA_PASSWORD in .env (see .env.example)}
-  Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost:5173}
+  Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost:${WEB_PORT:-5173}}
 
 x-api-env-file: &api-env-file
   - path: .env

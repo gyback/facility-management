@@ -38,9 +38,9 @@ take precedence over `.env`.
 
 `FRONTEND_BASE_URL` is the origin people open the web frontend at. Invitation
 links point there, including the one `bootstrap` prints. It defaults to
-`http://localhost:5173`, where both the `web` service and the frontend's
-development server run. `WEB_API_BASE_URL` is the API's address as the browser
-reaches it, by default `http://localhost:5102`.
+`http://localhost:5173` and follows `WEB_PORT`. The frontend's development
+server always runs on port `5173`. `WEB_API_BASE_URL` is the API's address as
+the browser reaches it, by default `http://localhost:5102`.
 
 Compose expands `$` in every `.env` value, even inside double quotes, so an
 unquoted `DB_SA_PASSWORD=Ab1$xyz` reaches the containers as `Ab1` (with a
