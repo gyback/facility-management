@@ -76,10 +76,11 @@ sitting.
 | [0013](0013-share-comment-threads-across-features.md) | Share comment threads across features | Accepted | 2026-10-09 |
 | [0014](0014-use-aggregate-repositories-for-commands-and-projections-for-queries.md) | Use aggregate repositories for commands and projections for queries | Accepted | 2026-10-12 |
 | [0015](0015-authenticate-with-entra-external-id-and-invitation-linked-users.md) | Authenticate with Entra External ID and link identities to users by invitation | Accepted | 2026-10-14 |
-| [0016](0016-keep-the-history-of-edited-and-deleted-comments.md) | Keep the history of edited and deleted comments | Accepted | 2026-10-15 |
+| [0016](0016-keep-the-history-of-edited-and-deleted-comments.md) | Keep the history of edited and deleted comments | Accepted (index superseded by 0020) | 2026-10-15 |
 | [0017](0017-use-minimal-apis-with-problem-details-warnings-and-idempotency-keys.md) | Use minimal APIs with problem details, warnings and idempotency keys | Accepted | 2026-10-16 |
 | [0018](0018-use-domain-generated-version-7-guids-as-strongly-typed-ids.md) | Use domain-generated version 7 GUIDs as strongly typed IDs | Accepted | 2026-10-20 |
 | [0019](0019-make-commands-idempotent-with-commit-markers.md) | Make commands idempotent with commit markers | Accepted | 2026-11-10 |
+| [0020](0020-keep-the-comment-version-chain-linear-with-two-filtered-unique-indexes.md) | Keep the comment version chain linear with two filtered unique indexes | Accepted | 2026-12-21 |
 
 ## Follow-ups
 

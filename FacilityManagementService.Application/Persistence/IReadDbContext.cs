@@ -1,3 +1,5 @@
+using FacilityManagementService.Domain.Bookings;
+using FacilityManagementService.Domain.Comments;
 using FacilityManagementService.Domain.Facilities;
 using FacilityManagementService.Domain.Users;
 
@@ -14,9 +16,13 @@ namespace FacilityManagementService.Application.Persistence;
 /// </remarks>
 public interface IReadDbContext
 {
+    IQueryable<CommentThread> CommentThreads { get; }
+
     IQueryable<Facility> Facilities { get; }
 
     IQueryable<FacilityInvitation> FacilityInvitations { get; }
+
+    IQueryable<Stay> Stays { get; }
 
     IQueryable<User> Users { get; }
 }

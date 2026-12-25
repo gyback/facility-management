@@ -1,6 +1,10 @@
+using FacilityManagementService.Application.Bookings;
+using FacilityManagementService.Application.Comments;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Persistence;
 using FacilityManagementService.Application.Users;
+using FacilityManagementService.Infrastructure.Bookings;
+using FacilityManagementService.Infrastructure.Comments;
 using FacilityManagementService.Infrastructure.Facilities;
 using FacilityManagementService.Infrastructure.Identity;
 using FacilityManagementService.Infrastructure.Persistence;
@@ -54,6 +58,8 @@ public static class DependencyInjection
         services.TryAddScoped<IUserRepository, UserRepository>();
         services.TryAddScoped<IFacilityRepository, FacilityRepository>();
         services.TryAddScoped<IFacilityInvitationRepository, FacilityInvitationRepository>();
+        services.TryAddScoped<IStayRepository, StayRepository>();
+        services.TryAddScoped<ICommentThreadRepository, CommentThreadRepository>();
 
         // Both resolve to the same scoped instance: the API populates CurrentUser and handlers
         // read ICurrentUser.

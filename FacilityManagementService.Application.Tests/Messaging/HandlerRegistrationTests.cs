@@ -1,3 +1,5 @@
+using FacilityManagementService.Application.Bookings;
+using FacilityManagementService.Application.Comments;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Messaging;
 using FacilityManagementService.Application.Messaging.Decorators;
@@ -48,6 +50,8 @@ public sealed class HandlerRegistrationTests
             .AddScoped<IUserRepository, FakeUserRepository>()
             .AddScoped<IFacilityRepository, FakeFacilityRepository>()
             .AddScoped<IFacilityInvitationRepository, FakeFacilityInvitationRepository>()
+            .AddScoped<IStayRepository, FakeStayRepository>()
+            .AddScoped<ICommentThreadRepository, FakeCommentThreadRepository>()
             .AddSingleton(TimeProvider.System)
             .AddSingleton<Journal>()
             .AddApplication();

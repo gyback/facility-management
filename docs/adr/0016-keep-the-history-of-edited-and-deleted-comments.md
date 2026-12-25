@@ -1,6 +1,6 @@
 # ADR-0016: Keep the history of edited and deleted comments
 
-- **Status:** Accepted
+- **Status:** Accepted; the version-chain index is superseded by [ADR-0020](0020-keep-the-comment-version-chain-linear-with-two-filtered-unique-indexes.md)
 - **Date:** 2026-10-15
 - **Deciders:** Gustav Gybäck (sole developer)
 

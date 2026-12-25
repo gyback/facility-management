@@ -6,8 +6,9 @@ namespace FacilityManagementService.Application.Persistence;
 /// with <c>409 Conflict</c> (ADR-0017).
 /// </summary>
 /// <param name="ruleCode">
-/// The code of the domain rule the index enforces, so a race gives the same answer as the
-/// handler's own check; <see langword="null"/> when the index guards no known rule.
+/// The code of the domain rule the index enforces, so a race gives the same code as the
+/// handler's own check (without the rule's parameters); <see langword="null"/> when the index
+/// guards no known rule.
 /// </param>
 /// <param name="indexName">The index or constraint that rejected the change.</param>
 public sealed class ConflictException(string? ruleCode, string indexName, Exception innerException)

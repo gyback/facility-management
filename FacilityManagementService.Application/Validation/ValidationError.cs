@@ -6,7 +6,7 @@ namespace FacilityManagementService.Application.Validation;
 /// A single problem with a command or query. Create one with the factory for its code, e.g.
 /// <see cref="TooLong"/>, so codes, messages and parameters stay consistent across validators.
 /// </summary>
-/// <param name="PropertyName">The invalid property, e.g. <c>nameof(CreateStay.To)</c>.</param>
+/// <param name="PropertyName">The invalid property, e.g. <c>nameof(CreateStay.Departure)</c>.</param>
 /// <param name="Code">
 /// The kind of problem, a <see cref="ValidationCodes"/> constant. The frontend translates it.
 /// </param>

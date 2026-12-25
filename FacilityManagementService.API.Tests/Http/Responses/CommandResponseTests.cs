@@ -38,7 +38,18 @@ public sealed class CommandResponseTests
         var warnings = typeof(Warning).Assembly.GetTypes()
             .Where(type => type.IsSubclassOf(typeof(Warning)) && !type.IsAbstract);
 
-        Assert.All(warnings, type => WarningResponse.From((Warning)RuntimeHelpers.GetUninitializedObject(type)));
+        // An uninitialised warning may fail inside its own arm (its fields are null); only the
+        // fallback arm, for a warning without a contract, is a failure here.
+        Assert.All(warnings, type =>
+        {
+            var exception = Record.Exception(() =>
+                WarningResponse.From((Warning)RuntimeHelpers.GetUninitializedObject(type)));
+
+            Assert.False(
+                exception is InvalidOperationException { Message: var message } &&
+                message.StartsWith("There is no response contract", StringComparison.Ordinal),
+                $"{type.Name} has no response contract.");
+        });
     }
 
     [Fact]

@@ -2,7 +2,7 @@
 
 Tests that need a database: query handlers projecting from the EF Core model
 ([ADR-0014](../docs/adr/0014-use-aggregate-repositories-for-commands-and-projections-for-queries.md)),
-the exclusive-nights unique index
+the exclusive-nights unique index and the facility scheduling lock
 ([ADR-0005](../docs/adr/0005-model-bookings-as-non-blocking-stays.md)) and
 comment-thread integrity
 ([ADR-0013](../docs/adr/0013-share-comment-threads-across-features.md)).

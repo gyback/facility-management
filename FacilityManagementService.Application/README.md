@@ -19,7 +19,7 @@ A use case lives in its feature folder as the message and its handler, e.g.
 `Bookings/CreateStay.cs` and `Bookings/CreateStayHandler.cs`.
 
 ```csharp
-public sealed record CreateStay(FacilityId FacilityId, DateOnly From, DateOnly To) : ICommand<StayId>;
+public sealed record CreateStay(FacilityId FacilityId, DateOnly Arrival, DateOnly Departure) : ICommand<StayId>;
 
 internal sealed class CreateStayHandler(/* dependencies */) : ICommandHandler<CreateStay, StayId>
 {
@@ -80,9 +80,9 @@ internal sealed class CreateStayValidator : IValidator<CreateStay>
 {
     public IEnumerable<ValidationError> Validate(CreateStay command)
     {
-        if (command.To <= command.From)
+        if (command.Departure <= command.Arrival)
         {
-            yield return ValidationError.MustBeAfter(nameof(CreateStay.To), nameof(CreateStay.From));
+            yield return ValidationError.MustBeAfter(nameof(CreateStay.Departure), nameof(CreateStay.Arrival));
         }
     }
 }

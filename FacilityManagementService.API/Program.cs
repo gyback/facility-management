@@ -1,4 +1,5 @@
 using FacilityManagementService.API;
+using FacilityManagementService.API.Bookings;
 using FacilityManagementService.API.Facilities;
 using FacilityManagementService.API.Operations;
 using FacilityManagementService.API.Users;
@@ -30,6 +31,7 @@ app.UseApi();
 
 app.MapUserEndpoints();
 app.MapFacilityEndpoints();
+app.MapStayEndpoints();
 
 await app.RunAsync();
 

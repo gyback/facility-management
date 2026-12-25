@@ -8,6 +8,8 @@ namespace FacilityManagementService.Application.Messaging;
 /// </summary>
 public static class WarningCodes
 {
+    public const string CapacityExceeded = "capacity-exceeded";
+
     /// <summary>Every code declared in this class.</summary>
     public static IReadOnlyCollection<string> All { get; } = typeof(WarningCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

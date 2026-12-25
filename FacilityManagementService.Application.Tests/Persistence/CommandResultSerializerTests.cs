@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using FacilityManagementService.Application.Bookings;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Application.Messaging;
 using FacilityManagementService.Application.Persistence;
@@ -46,7 +47,7 @@ public sealed class CommandResultSerializerTests
     [Fact]
     public void Outcome_with_polymorphic_warnings_round_trips()
     {
-        var warning = new SampleCapacityWarning(
+        var warning = new CapacityExceededWarning(
             [new DateOnly(2027, 7, 10), new DateOnly(2027, 7, 11)],
             12);
         var outcome = new Outcome<FacilityId>(FacilityId.New(), [warning]);
@@ -55,7 +56,7 @@ public sealed class CommandResultSerializerTests
         var restored = CommandResultSerializer.Deserialize<Outcome<FacilityId>>(json);
 
         Assert.Equal(outcome.Value, restored.Value);
-        var restoredWarning = Assert.IsType<SampleCapacityWarning>(Assert.Single(restored.Warnings));
+        var restoredWarning = Assert.IsType<CapacityExceededWarning>(Assert.Single(restored.Warnings));
         Assert.Equal(warning.Code, restoredWarning.Code);
         Assert.Equal(warning.Message, restoredWarning.Message);
         Assert.Equal(warning.Nights, restoredWarning.Nights);
@@ -65,7 +66,7 @@ public sealed class CommandResultSerializerTests
     [Fact]
     public void Warnings_are_stored_with_their_code_as_the_discriminator()
     {
-        var outcome = new Outcome<int>(1, [new SampleCapacityWarning([new DateOnly(2027, 7, 10)], 12)]);
+        var outcome = new Outcome<int>(1, [new CapacityExceededWarning([new DateOnly(2027, 7, 10)], 12)]);
 
         var json = CommandResultSerializer.Serialize(outcome);
 
@@ -80,7 +81,7 @@ public sealed class CommandResultSerializerTests
 
         var restored = CommandResultSerializer.Deserialize<Outcome<int>>(stored);
 
-        var warning = Assert.IsType<SampleCapacityWarning>(Assert.Single(restored.Warnings));
+        var warning = Assert.IsType<CapacityExceededWarning>(Assert.Single(restored.Warnings));
         Assert.Equal(12, warning.Capacity);
     }
 
@@ -93,12 +94,5 @@ public sealed class CommandResultSerializerTests
         Assert.All(warnings, type => Assert.Contains(
             ((Warning)RuntimeHelpers.GetUninitializedObject(type)).Code,
             WarningCodes.All));
-    }
-
-    public sealed record SampleCapacityWarning(IReadOnlyList<DateOnly> Nights, int Capacity) : Warning
-    {
-        public override string Code => "capacity-exceeded";
-
-        public override string Message => $"{Nights.Count} nights exceed the facility's capacity of {Capacity}.";
     }
 }
