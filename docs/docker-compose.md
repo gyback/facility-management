@@ -134,8 +134,9 @@ One-time setup on the runner host:
 2. Set `OIDC_HOST` to the host's name on the home network, such as
    `staging.home.arpa`. The browser and the `api` container must both use that
    name for the mock server (see above).
-3. Set `FRONTEND_BASE_URL` to the frontend's origin on the home network.
-   Otherwise invitation links point at `localhost`.
+3. Set `FRONTEND_BASE_URL` and `Cors__AllowedOrigins__0` to the frontend's
+   origin on the home network. Otherwise invitation links point at `localhost`,
+   and the browser blocks the frontend's calls to the API.
 4. Restrict the file to the runner's user (`chmod 600`): it holds the database
    password and the command results key.
 
