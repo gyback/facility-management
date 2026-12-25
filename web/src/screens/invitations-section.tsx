@@ -10,7 +10,7 @@ import { Saving } from "@/components/saving";
 import { Button } from "@/components/ui/button";
 import { RoleField, type FacilityRole } from "@/forms/role-field";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { InvitationLink } from "./invitation-link";
 import type { FacilityActionProps } from "./member-actions";
@@ -19,6 +19,7 @@ import { useRefreshFacility } from "./use-refresh-facility";
 /** Inviting people, and the invitations that nobody has accepted yet. For administrators. */
 export function InvitationsSection(props: FacilityActionProps) {
   const { facilityId } = props;
+  const heading = useRef<HTMLHeadingElement>(null);
   const [role, setRole] = useState<FacilityRole>("member");
   const createInvitation = useCommand({
     send: (api, body: { role: FacilityRole }) =>
@@ -40,11 +41,24 @@ export function InvitationsSection(props: FacilityActionProps) {
   return (
     <>
       <section aria-labelledby="invite-title" className="flex flex-col gap-4">
-        <h2 id="invite-title" className="text-lg font-semibold">
+        <h2
+          ref={heading}
+          id="invite-title"
+          tabIndex={-1}
+          className="text-lg font-semibold outline-none"
+        >
           <FormattedMessage id="invite.title" />
         </h2>
         {created ? (
-          <InvitationLink link={created.link} expiresAt={created.expiresAt} onDone={startOver} />
+          <InvitationLink
+            link={created.link}
+            expiresAt={created.expiresAt}
+            onDone={() => {
+              startOver();
+              // The button that had the focus is about to go.
+              heading.current?.focus();
+            }}
+          />
         ) : (
           <form
             onSubmit={(event) => {

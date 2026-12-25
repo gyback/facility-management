@@ -276,6 +276,7 @@ describe("invitations", () => {
 
     await click("Done");
     expect(screen.queryByDisplayValue(link)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Invite someone" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Create invitation link" })).toBeInTheDocument();
     expect(JSON.stringify(log.map(({ mock }) => mock.calls.map(String)))).not.toContain("secret-1");
   });
