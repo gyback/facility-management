@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FacilityManagementService.API.Frontend;
 using FacilityManagementService.API.Http.Responses;
 using FacilityManagementService.Application.Facilities;
@@ -23,7 +24,9 @@ internal sealed record SetFacilityCapacityRequest(int Capacity)
         new(FacilityId.From(facilityId), Capacity);
 }
 
-internal sealed record CreateFacilityInvitationRequest(FacilityRole Role)
+// Role is [JsonRequired]: otherwise an omitted role binds its default (Member) and silently
+// invites or demotes to it. A missing one is malformed-request instead.
+internal sealed record CreateFacilityInvitationRequest([property: JsonRequired] FacilityRole Role)
 {
     public CreateFacilityInvitation ToCommand(Guid facilityId) =>
         new(FacilityId.From(facilityId), Role);
@@ -62,7 +65,7 @@ internal sealed record AcceptInvitationResponse(
         []);
 }
 
-internal sealed record SetFacilityMemberRoleRequest(FacilityRole Role)
+internal sealed record SetFacilityMemberRoleRequest([property: JsonRequired] FacilityRole Role)
 {
     public SetFacilityMemberRole ToCommand(Guid facilityId, Guid userId) =>
         new(FacilityId.From(facilityId), UserId.From(userId), Role);
