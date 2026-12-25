@@ -2755,6 +2755,7 @@
         "required": [
           "id",
           "token",
+          "link",
           "expiresAt",
           "warnings"
         ],
@@ -2765,6 +2766,9 @@
             "format": "uuid"
           },
           "token": {
+            "type": "string"
+          },
+          "link": {
             "type": "string"
           },
           "expiresAt": {

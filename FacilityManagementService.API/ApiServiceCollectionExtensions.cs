@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FacilityManagementService.API.Frontend;
 using FacilityManagementService.API.Http.Authentication;
 using FacilityManagementService.API.Http.Cors;
 using FacilityManagementService.API.Http.Idempotency;
@@ -22,12 +23,13 @@ internal static class ApiServiceCollectionExtensions
     /// <summary>
     /// Registers the HTTP conventions of ADR-0015 and ADR-0017: the wire format, problem details
     /// and the exception handler, JWT bearer authentication and the fallback authorisation
-    /// policy, CORS and the OpenAPI document. Pair with
+    /// policy, CORS, links to the frontend and the OpenAPI document. Pair with
     /// <see cref="ApiApplicationBuilderExtensions.UseApi"/>.
     /// </summary>
     /// <remarks>
-    /// Authentication and CORS are configured from the <c>Authentication</c> and <c>Cors</c>
-    /// sections, validated when the host starts; see the API README.
+    /// Authentication, CORS and the frontend's address are configured from the
+    /// <c>Authentication</c>, <c>Cors</c> and <c>Frontend</c> sections, validated when the host
+    /// starts; see the API README.
     /// </remarks>
     public static IServiceCollection AddApi(this IServiceCollection services)
     {
@@ -53,6 +55,7 @@ internal static class ApiServiceCollectionExtensions
 
         services.AddCorsFromSettings();
         services.AddAuthenticationFromSettings();
+        services.AddFrontendLinks();
 
         services.AddOpenApi(options =>
         {

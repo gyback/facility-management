@@ -1,3 +1,4 @@
+using FacilityManagementService.API.Frontend;
 using FacilityManagementService.API.Http.Responses;
 using FacilityManagementService.Application.Facilities;
 using FacilityManagementService.Domain.Facilities;
@@ -31,12 +32,14 @@ internal sealed record CreateFacilityInvitationRequest(FacilityRole Role)
 internal sealed record CreateFacilityInvitationResponse(
     Guid Id,
     string Token,
+    string Link,
     DateTime ExpiresAt,
     IReadOnlyList<WarningResponse> Warnings)
 {
-    public static CreateFacilityInvitationResponse From(CreatedFacilityInvitation invitation) => new(
+    public static CreateFacilityInvitationResponse From(CreatedFacilityInvitation invitation, FrontendLinks links) => new(
         invitation.Id.Value,
         invitation.Token,
+        links.AcceptInvitation(invitation.Token),
         invitation.ExpiresAt.UtcDateTime,
         []);
 }

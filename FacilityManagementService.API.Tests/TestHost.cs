@@ -28,6 +28,7 @@ internal static class TestHost
         ["Authentication:Audience"] = TestTokens.Audience,
         ["Authentication:Provider"] = TestTokens.Provider,
         ["Authentication:SubjectClaim"] = TestTokens.SubjectClaim,
+        ["Frontend:BaseUrl"] = "https://app.example.test",
     };
 
     public static async Task<WebApplication> StartAsync(

@@ -126,6 +126,7 @@ internal sealed class ApiHost : IAsyncDisposable
             .UseSetting("Authentication:Audience", TestTokens.Audience)
             .UseSetting("Authentication:Provider", TestTokens.Provider)
             .UseSetting("Authentication:SubjectClaim", TestTokens.SubjectClaim)
+            .UseSetting("Frontend:BaseUrl", "https://app.example.test")
             .UseDefaultServiceProvider(options =>
             {
                 options.ValidateOnBuild = true;

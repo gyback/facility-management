@@ -200,7 +200,7 @@ public sealed class FacilityEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Create_facility_invitation_returns_201_with_token_and_utc_expiry()
+    public async Task Create_facility_invitation_returns_201_with_token_link_and_utc_expiry()
     {
         using var request = Post($"/facilities/{SampleFacilityId.Value}/invitations", new { role = "owner" });
         using var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -214,6 +214,9 @@ public sealed class FacilityEndpointsTests : IAsyncLifetime
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         Assert.Equal(SampleInvitationId.Value, body.GetProperty("id").GetGuid());
         Assert.Equal("raw-secret-token", body.GetProperty("token").GetString());
+        Assert.Equal(
+            "https://app.example.test/invitations/accept#token=raw-secret-token",
+            body.GetProperty("link").GetString());
         Assert.EndsWith("Z", body.GetProperty("expiresAt").GetString(), StringComparison.Ordinal);
         Assert.Equal("[]", body.GetProperty("warnings").GetRawText());
     }

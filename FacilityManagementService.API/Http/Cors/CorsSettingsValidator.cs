@@ -20,7 +20,7 @@ internal sealed class CorsSettingsValidator : IValidateOptions<CorsSettings>
         return failures.Count > 0 ? ValidateOptionsResult.Fail(failures) : ValidateOptionsResult.Success;
     }
 
-    private static bool IsOrigin(string origin) =>
+    internal static bool IsOrigin(string origin) =>
         Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
         uri.GetLeftPart(UriPartial.Authority) == origin;

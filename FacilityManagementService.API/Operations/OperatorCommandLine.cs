@@ -25,7 +25,7 @@ internal static class OperatorCommandLine
 
         With no command, the API starts. The commands use the API's configuration
         (appsettings and environment variables), and only the Database section is needed,
-        plus CommandResults for the commands that write data.
+        plus CommandResults for the commands that write data and Frontend for bootstrap.
 
         Commands:
           migrate
@@ -33,12 +33,12 @@ internal static class OperatorCommandLine
               Run it before each deployment; the API never migrates on startup.
 
           bootstrap --facility-name <name> --capacity <people>
-              Create the first facility and print its administrator invitation token.
+              Create the first facility and print its administrator invitation link.
               Whoever accepts it becomes the facility's administrator and may create
               facilities. Refused once any user exists. Run again while the invitation
               is unaccepted to replace it with a new one for the same facility.
-              The token goes to standard output, so log collectors keep it: accept
-              it straight away.
+              The link goes to standard output, so log collectors keep it: accept
+              the invitation straight away.
 
           grant-facility-creation --user <user-id>
               Allow a user to create facilities.

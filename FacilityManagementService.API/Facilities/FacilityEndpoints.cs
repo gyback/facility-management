@@ -1,3 +1,4 @@
+using FacilityManagementService.API.Frontend;
 using FacilityManagementService.API.Http.Authentication;
 using FacilityManagementService.API.Http.Responses;
 using FacilityManagementService.Application.Facilities;
@@ -122,12 +123,13 @@ internal static class FacilityEndpoints
         Guid facilityId,
         CreateFacilityInvitationRequest request,
         ICommandHandler<Application.Facilities.CreateFacilityInvitation, CreatedFacilityInvitation> handler,
+        FrontendLinks links,
         CancellationToken cancellationToken)
     {
         var invitation = await handler.HandleAsync(request.ToCommand(facilityId), cancellationToken);
         return TypedResults.Created(
             $"/facilities/{facilityId}/invitations/{invitation.Id.Value}",
-            CreateFacilityInvitationResponse.From(invitation));
+            CreateFacilityInvitationResponse.From(invitation, links));
     }
 
     private static async Task<Ok<IReadOnlyList<FacilityInvitationResponse>>> GetFacilityInvitations(
