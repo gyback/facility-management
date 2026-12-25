@@ -97,8 +97,12 @@ internal static class StayEndpoints
   request properties with `StayId.From(...)`, and `From(...)` on the
   response unwraps `.Value`.
 - Validation stays in Application validators; there are no data
-  annotations. The API only rejects a body it cannot parse, or a query
-  string value of the wrong type, as `malformed-request`.
+  annotations. The API only rejects a body it cannot parse, a body without
+  a `[JsonRequired]` field, or a query string value of the wrong type, as
+  `malformed-request`. Mark a field the client must send `[JsonRequired]`
+  when its default is a valid value, so that leaving it out cannot change
+  data by accident. A field that is optional by design is nullable and
+  defaults to `null` instead.
 
 ## Command responses and warnings
 
@@ -356,7 +360,8 @@ Each problem's `type` links to its entry here.
 #### malformed-request
 
 `400` (or `415` for an unsupported content type). The body could not be
-parsed, or a query string value has the wrong type. Fix the request.
+parsed or lacks a field that must be sent, or a query string value has the
+wrong type. Fix the request.
 
 #### validation-failed
 

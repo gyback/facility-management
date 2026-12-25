@@ -300,6 +300,37 @@ public sealed class FacilityEndpointsTests : IAsyncLifetime
             "malformed-request");
     }
 
+    [Fact]
+    public async Task Create_facility_invitation_without_a_role_is_a_malformed_request()
+    {
+        using var request = Post($"/facilities/{SampleFacilityId.Value}/invitations", new { });
+
+        await Http.Problems.ProblemResponseTests.SendForProblemAsync(
+            _client,
+            request,
+            HttpStatusCode.BadRequest,
+            "malformed-request");
+        Assert.Null(_createdInvitation);
+    }
+
+    [Fact]
+    public async Task Set_facility_member_role_without_a_role_is_a_malformed_request()
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Put,
+            $"/facilities/{SampleFacilityId.Value}/members/{SampleUserId.Value}")
+        {
+            Content = JsonContent.Create(new { }),
+        };
+
+        await Http.Problems.ProblemResponseTests.SendForProblemAsync(
+            _client,
+            request,
+            HttpStatusCode.BadRequest,
+            "malformed-request");
+        Assert.Null(_setMemberRole);
+    }
+
     private static HttpRequestMessage Post(string path, object body) => new(HttpMethod.Post, path)
     {
         Content = JsonContent.Create(body),
