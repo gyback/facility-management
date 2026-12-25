@@ -2,11 +2,13 @@ import { useApi } from "@/api/api-context";
 import { facilitiesQuery } from "@/api/queries";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
+import { usePageTitle } from "@/components/use-page-title";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 export function FacilitiesScreen() {
+  usePageTitle(useIntl().formatMessage({ id: "facilities.title" }));
   const { data, error, refetch } = useQuery(facilitiesQuery(useApi()));
 
   if (!data) {

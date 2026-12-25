@@ -9,6 +9,7 @@ type CodeMessages = Record<
 /** The source catalogue. Messages are ICU MessageFormat. */
 export const en = {
   "app.name": "Facility Management",
+  "app.page-title": "{page} – {app}",
 
   "loading.default": "Loading…",
   "loading.waking-up":

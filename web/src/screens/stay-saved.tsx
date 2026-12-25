@@ -1,5 +1,6 @@
 import type { Warning } from "@/api/client";
 import { Button } from "@/components/ui/button";
+import { usePageTitle } from "@/components/use-page-title";
 import { warningMessage } from "@/i18n/api-messages";
 import { formatPlainDateRange, toRanges, type PlainDate } from "@/lib/plain-date";
 import { Link } from "@tanstack/react-router";
@@ -15,6 +16,7 @@ interface StaySavedProps {
 /** Says that the stay was saved, and what the API warned about. A warning is not a failure. */
 export function StaySaved({ facilityId, arrival, warnings }: StaySavedProps) {
   const intl = useIntl();
+  usePageTitle(intl.formatMessage({ id: "stay-saved.title" }));
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The form that had the focus is gone. This also makes a screen reader read the heading.

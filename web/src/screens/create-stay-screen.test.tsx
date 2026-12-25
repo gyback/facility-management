@@ -46,6 +46,7 @@ describe("CreateStayScreen", () => {
     );
     const { container } = await renderApp({ path });
     await fillIn();
+    expect(document.title).toBe("Add a stay – Facility Management");
     await expectAccessible(container);
     await userEvent.click(screen.getByRole("radio", { name: "Confirmed" }));
     await userEvent.click(screen.getByRole("checkbox"));
@@ -81,6 +82,7 @@ describe("CreateStayScreen", () => {
 
     const heading = await screen.findByRole("heading", { name: "Your stay is saved" });
     expect(heading).toHaveFocus();
+    expect(document.title).toBe("Your stay is saved – Facility Management");
     expect(
       screen.getByText("3 nights have more people than the 12 the place sleeps."),
     ).toBeInTheDocument();

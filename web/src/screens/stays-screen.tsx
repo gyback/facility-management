@@ -5,6 +5,7 @@ import { facilitiesQuery, staysQuery } from "@/api/queries";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
 import { Button } from "@/components/ui/button";
+import { usePageTitle } from "@/components/use-page-title";
 import { formatPlainDate } from "@/lib/plain-date";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
@@ -15,6 +16,7 @@ const route = getRouteApi("/registered/facilities/$facilityId");
 
 /** The stays at a facility in a range of nights. The calendar view is #10. */
 export function StaysScreen() {
+  const intl = useIntl();
   const { facilityId } = route.useParams();
   const range = route.useSearch();
   const navigate = route.useNavigate();
@@ -24,6 +26,11 @@ export function StaysScreen() {
 
   // The title does without the name until it is there. Only the stays decide what can be shown.
   const facility = facilities?.find(({ id }) => id === facilityId);
+  const title = facility
+    ? intl.formatMessage({ id: "stays.title" }, { facility: facility.name })
+    : intl.formatMessage({ id: "stays.title-without-facility" });
+  usePageTitle(title);
+
   const isRangeRefused = error instanceof ApiError && error.code === "validation-failed";
 
   return (
@@ -35,13 +42,7 @@ export function StaysScreen() {
           </Link>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="min-w-0 text-2xl font-semibold break-words">
-            {facility ? (
-              <FormattedMessage id="stays.title" values={{ facility: facility.name }} />
-            ) : (
-              <FormattedMessage id="stays.title-without-facility" />
-            )}
-          </h1>
+          <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
           <Button asChild>
             <Link to="/facilities/$facilityId/stays/new" params={{ facilityId }}>
               <FormattedMessage id="stays.create" />

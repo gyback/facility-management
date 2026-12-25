@@ -6,6 +6,7 @@ import { ErrorDetails } from "@/components/error-details";
 import { Saving } from "@/components/saving";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
+import { usePageTitle } from "@/components/use-page-title";
 import { FormField } from "@/forms/form-field";
 import { setServerErrors } from "@/forms/set-server-errors";
 import { useDateRules } from "@/forms/use-date-rules";
@@ -43,6 +44,7 @@ export function CreateStayScreen() {
     },
   });
   const { errors } = formState;
+  usePageTitle(intl.formatMessage({ id: "create-stay.title" }));
   const { required, after } = useDateRules();
 
   // What went wrong that has no field to show it at.

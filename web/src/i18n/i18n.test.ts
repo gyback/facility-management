@@ -9,6 +9,7 @@ import { en } from "./en";
 describe("the source catalogue", () => {
   // Every value that any message uses. A new one has to be added here.
   const values = {
+    app: "Facility Management",
     arrival: "Sat, Jul 10, 2027",
     capacity: 12,
     departure: "Mon, Jul 12, 2027",
@@ -17,6 +18,7 @@ describe("the source catalogue", () => {
     maxLength: 4000,
     minimum: 1,
     nights: 2,
+    page: "Your places",
     people: 4,
     traceId: "trace-1",
   };

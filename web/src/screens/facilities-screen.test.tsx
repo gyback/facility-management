@@ -29,12 +29,14 @@ describe("FacilitiesScreen", () => {
     expect(house).toHaveTextContent("Sleeps 1 person");
     expect(house).toHaveTextContent("You’re an administrator");
     expect(window.location.pathname).toBe("/facilities");
+    expect(document.title).toBe("Your places – Facility Management");
     await expectAccessible(container);
 
     await userEvent.click(house);
     expect(
       await screen.findByRole("heading", { name: "Stays at Beach House" }),
     ).toBeInTheDocument();
+    expect(document.title).toBe("Stays at Beach House – Facility Management");
     await userEvent.click(screen.getByRole("link", { name: "All your places" }));
     expect(await screen.findByRole("heading", { name: "Your places" })).toBeInTheDocument();
   });
