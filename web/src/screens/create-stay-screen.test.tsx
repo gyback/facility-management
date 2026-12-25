@@ -172,6 +172,21 @@ describe("CreateStayScreen", () => {
     expect(screen.queryByText(/Server/)).not.toBeInTheDocument();
   });
 
+  it("shows a validation error on a property without its own message above the button", async () => {
+    answer(() =>
+      problem(400, "validation-failed", {
+        errors: { isExclusive: [{ code: "required", message: "Server text", parameters: {} }] },
+      }),
+    );
+    await renderApp({ path });
+    await fillIn();
+    await save();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Some of the details need to be corrected.",
+    );
+  });
+
   it("shows an exclusive overlap at the dates, and saves other dates under a new key", async () => {
     const requests = answer(
       () => problem(409, "exclusive-stay-overlaps"),

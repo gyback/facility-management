@@ -24,7 +24,8 @@ type CreateStay = components["schemas"]["CreateStayRequest"];
 /** Named like the request's properties, so the API's errors find their fields. */
 type Values = Omit<CreateStay, "note"> & { note: string };
 
-const fields = ["arrival", "departure", "partySize", "status", "isExclusive", "note"] as const;
+/** The fields that show an error. One on another property is shown above the button. */
+const fields = ["arrival", "departure", "partySize", "status", "note"] as const;
 const statuses = ["tentative", "confirmed"] as const satisfies CreateStay["status"][];
 
 export function CreateStayScreen() {
