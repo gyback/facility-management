@@ -82,6 +82,23 @@ describe("signing in", () => {
   });
 });
 
+describe("signing out", () => {
+  it("does not claim that signing in failed when the provider cannot be reached", async () => {
+    server.use(
+      http.get(`${authority}/.well-known/openid-configuration`, () => HttpResponse.error()),
+    );
+    // Aborts the navigation that failed; jsdom does not implement it.
+    vi.spyOn(window, "stop").mockImplementation(() => undefined);
+    await renderApp();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("You’re signed out of this app");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+});
+
 describe("signed in", () => {
   it("shows the user's facilities", async () => {
     const { container } = await renderApp();

@@ -1,7 +1,8 @@
 import { Loading } from "@/components/loading";
+import type { MessageId } from "@/i18n/catalogues";
 import { SignInScreen } from "@/screens/sign-in-screen";
 import type { ReactNode } from "react";
-import { useAuth } from "react-oidc-context";
+import { useAuth, type ErrorContext } from "react-oidc-context";
 import { currentPath, type SignInState } from "./return-path";
 
 /** Shows the app to someone who is signed in, and the sign-in screen to everyone else. */
@@ -16,5 +17,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     const state: SignInState = { returnTo: currentPath() };
     void auth.signinRedirect({ state });
   };
-  return <SignInScreen failed={auth.error !== undefined} onSignIn={signIn} />;
+  return <SignInScreen problem={problemId(auth.error)} onSignIn={signIn} />;
+}
+
+function problemId(error: ErrorContext | undefined): MessageId | undefined {
+  if (error === undefined) return undefined;
+  // The tokens are forgotten before the redirect, so only signing out at the provider failed.
+  return error.source === "signoutRedirect" ? "sign-out.incomplete" : "sign-in.failed";
 }

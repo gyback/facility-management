@@ -19,6 +19,8 @@ export const en = {
   "sign-in.action": "Sign in",
   "sign-in.failed": "Signing in didn’t work. Please try again.",
   "sign-out.action": "Sign out",
+  "sign-out.incomplete":
+    "You’re signed out of this app, but maybe not of the service you signed in with. Close the browser if others use this device.",
 
   "not-registered.title": "Ask for an invitation",
   "not-registered.description":
