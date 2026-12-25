@@ -71,10 +71,7 @@ public sealed class FacilityInvitationCommandTests
 
         ValidationAssertions.Equal(
             [
-                ValidationError.OutOfRange(
-                    nameof(CreateFacilityInvitation.Role),
-                    nameof(FacilityRole.Member),
-                    nameof(FacilityRole.Administrator)),
+                ValidationError.UnknownValue(nameof(CreateFacilityInvitation.Role)),
             ],
             validator.Validate(new CreateFacilityInvitation(FacilityId.New(), (FacilityRole)99)));
 

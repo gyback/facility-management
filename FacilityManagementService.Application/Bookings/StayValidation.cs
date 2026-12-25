@@ -24,7 +24,7 @@ internal static class StayValidation
         }
         else if (departure.DayNumber - arrival.DayNumber > maxNights)
         {
-            yield return ValidationError.OutOfRange(departureProperty, arrival.AddDays(1), arrival.AddDays(maxNights));
+            yield return ValidationError.DateOutOfRange(departureProperty, arrival.AddDays(1), arrival.AddDays(maxNights));
         }
     }
 
@@ -40,7 +40,7 @@ internal static class StayValidation
     {
         if (!Enum.IsDefined(status))
         {
-            yield return ValidationError.OutOfRange(property, nameof(StayStatus.Tentative), nameof(StayStatus.Confirmed));
+            yield return ValidationError.UnknownValue(property);
         }
     }
 

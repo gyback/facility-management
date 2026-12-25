@@ -418,6 +418,18 @@ export interface components {
             displayName: null | string;
             canCreateFacilities: boolean;
         };
+        DateOutOfRangeError: {
+            /** @enum {string} */
+            code: "date-out-of-range";
+            message: string;
+            /** @description The values the error's text needs. */
+            parameters: {
+                /** Format: date */
+                minimum: string;
+                /** Format: date */
+                maximum: string;
+            };
+        };
         DeletedStayResponse: {
             /** Format: uuid */
             id: string;
@@ -508,6 +520,16 @@ export interface components {
             deletedByDisplayName: null | string;
             comments: components["schemas"]["ModeratedCommentResponse"][];
         };
+        MustBeAfterError: {
+            /** @enum {string} */
+            code: "must-be-after";
+            message: string;
+            /** @description The values the error's text needs. */
+            parameters: {
+                /** @description The camelCase name of the other property. */
+                otherProperty: string;
+            };
+        };
         NightOccupancyResponse: {
             /** Format: date */
             night: string;
@@ -524,6 +546,25 @@ export interface components {
             /** @enum {string} */
             code: "already-facility-member" | "comment-deleted" | "comment-thread-deleted" | "conflict" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered";
             traceId: string;
+        };
+        OtherValidationError: {
+            /** @enum {string} */
+            code: "required" | "unknown-value";
+            message: string;
+            /** @description Always empty. */
+            parameters: Record<string, never>;
+        };
+        OutOfRangeError: {
+            /** @enum {string} */
+            code: "out-of-range";
+            message: string;
+            /** @description The values the error's text needs. */
+            parameters: {
+                /** Format: int32 */
+                minimum: number;
+                /** Format: int32 */
+                maximum: number;
+            };
         };
         PostStayCommentRequest: {
             body: string;
@@ -611,17 +652,23 @@ export interface components {
             isExclusive: boolean;
             note: null | string;
         };
+        TooLongError: {
+            /** @enum {string} */
+            code: "too-long";
+            message: string;
+            /** @description The values the error's text needs. */
+            parameters: {
+                /** Format: int32 */
+                maxLength: number;
+            };
+        };
         UpdateCurrentUserRequest: {
             displayName: string;
         };
-        ValidationError: {
-            code: components["schemas"]["ValidationErrorCode"];
-            message: string;
-            /** @description The values the error's text needs, e.g. maxLength. */
-            parameters: Record<string, never>;
-        };
+        /** @description An error of one property. Switch on code; never show message to users. */
+        ValidationError: components["schemas"]["TooLongError"] | components["schemas"]["OutOfRangeError"] | components["schemas"]["DateOutOfRangeError"] | components["schemas"]["MustBeAfterError"] | components["schemas"]["OtherValidationError"];
         /** @enum {string} */
-        ValidationErrorCode: "must-be-after" | "out-of-range" | "required" | "too-long";
+        ValidationErrorCode: "date-out-of-range" | "must-be-after" | "out-of-range" | "required" | "too-long" | "unknown-value";
         ValidationFailedProblem: {
             type: string;
             title: string;

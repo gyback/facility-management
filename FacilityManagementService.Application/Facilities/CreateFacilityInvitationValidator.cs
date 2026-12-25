@@ -9,10 +9,7 @@ internal sealed class CreateFacilityInvitationValidator : IValidator<CreateFacil
     {
         if (!Enum.IsDefined(command.Role))
         {
-            yield return ValidationError.OutOfRange(
-                nameof(CreateFacilityInvitation.Role),
-                nameof(FacilityRole.Member),
-                nameof(FacilityRole.Administrator));
+            yield return ValidationError.UnknownValue(nameof(CreateFacilityInvitation.Role));
         }
     }
 }

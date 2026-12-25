@@ -1,7 +1,7 @@
 import { ApiError, NetworkError } from "@/api/api-error";
 import type { ValidationError, Warning } from "@/api/client";
 import type { IntlShape } from "react-intl";
-import { formatPlainDate, formatPlainDateRange, isPlainDate, toRanges } from "@/lib/plain-date";
+import { formatPlainDate, formatPlainDateRange, toRanges } from "@/lib/plain-date";
 import { isMessageId, type MessageId } from "./catalogues";
 
 /** The text to show for a failed query or command. Never the server's own text (ADR-0017). */
@@ -38,18 +38,33 @@ function statusMessageId(status: number): MessageId {
   return "errors.unexpected";
 }
 
-export function validationMessage(intl: IntlShape, { code, parameters }: ValidationError): string {
-  const { minimum, maximum } = parameters as Record<string, unknown>;
-  if (code === "out-of-range" && isPlainDate(minimum) && isPlainDate(maximum)) {
-    return intl.formatMessage(
-      { id: "out-of-range-dates" },
-      { minimum: formatPlainDate(intl, minimum), maximum: formatPlainDate(intl, maximum) },
-    );
+/** Names each parameter, so that renaming one in the API does not compile here. */
+export function validationMessage(intl: IntlShape, error: ValidationError): string {
+  switch (error.code) {
+    case "required":
+    case "must-be-after":
+    case "unknown-value":
+      return intl.formatMessage({ id: `validation.${error.code}` });
+    case "too-long": {
+      const { maxLength } = error.parameters;
+      return intl.formatMessage({ id: "validation.too-long" }, { maxLength });
+    }
+    case "out-of-range": {
+      const { minimum, maximum } = error.parameters;
+      return intl.formatMessage({ id: "validation.out-of-range" }, { minimum, maximum });
+    }
+    case "date-out-of-range": {
+      const { minimum, maximum } = error.parameters;
+      return intl.formatMessage(
+        { id: "validation.date-out-of-range" },
+        { minimum: formatPlainDate(intl, minimum), maximum: formatPlainDate(intl, maximum) },
+      );
+    }
+    default:
+      // A code this build does not know falls back to the message of the 400 it came with.
+      error satisfies never;
+      return intl.formatMessage({ id: "errors.rejected" });
   }
-
-  const id = `validation.${code}`;
-  // An unknown code falls back to the message of the 400 it came with.
-  return intl.formatMessage({ id: isMessageId(id) ? id : "errors.rejected" }, parameters);
 }
 
 export function warningMessage(intl: IntlShape, warning: Warning): string {

@@ -91,8 +91,9 @@ internal sealed class CreateStayValidator : IValidator<CreateStay>
 ### Validation codes
 
 Every `ValidationError` has a `Code` from the shared set in `ValidationCodes`
-(`required`, `too-long`, `out-of-range`, `must-be-after`), English `Message`
-for developers and the typed `Parameters` its text needs, e.g. `maxLength`
+(`required`, `too-long`, `out-of-range`, `date-out-of-range`, `must-be-after`,
+`unknown-value`), English `Message` for developers and the typed `Parameters`
+its text needs, e.g. `maxLength`
 ([ADR-0017](../docs/adr/0017-use-minimal-apis-with-problem-details-warnings-and-idempotency-keys.md)).
 The frontend translates the code; the message is never shown to users and
 must never quote user input.
@@ -103,6 +104,9 @@ must never quote user input.
 - Add a code to `ValidationCodes`, with a factory, only when no existing one
   fits. Each code needs an entry in the catalogue in the
   [API README](../FacilityManagementService.API/README.md#validation-codes).
+- A code always carries the same parameters, of the same types. If it has any,
+  declare them in the API's `ProblemSchemaDocumentTransformer`, so the
+  generated client has a type for them.
 
 ## Results, warnings and refusals
 

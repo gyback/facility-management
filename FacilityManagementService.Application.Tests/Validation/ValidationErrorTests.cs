@@ -34,6 +34,27 @@ public sealed class ValidationErrorTests
     }
 
     [Fact]
+    public void Date_out_of_range_carries_the_first_and_last_date()
+    {
+        var first = new DateOnly(2027, 7, 11);
+        var last = new DateOnly(2028, 7, 10);
+
+        var error = ValidationError.DateOutOfRange("Departure", first, last);
+
+        Assert.Equal("date-out-of-range", error.Code);
+        Assert.Equal("Must be between 2027-07-11 and 2028-07-10.", error.Message);
+        Assert.Equal(new Dictionary<string, object> { ["minimum"] = first, ["maximum"] = last }, error.Parameters);
+    }
+
+    [Fact]
+    public void Unknown_value_has_no_parameters()
+    {
+        var error = ValidationError.UnknownValue("Role");
+
+        Assert.Equal(new ValidationError("Role", "unknown-value", "Is not one of the allowed values."), error);
+    }
+
+    [Fact]
     public void Must_be_after_carries_the_other_propertys_wire_name()
     {
         var error = ValidationError.MustBeAfter("To", "From");
@@ -46,6 +67,6 @@ public sealed class ValidationErrorTests
     [Fact]
     public void All_holds_every_shared_code() =>
         Assert.Equal(
-            ["must-be-after", "out-of-range", "required", "too-long"],
+            ["date-out-of-range", "must-be-after", "out-of-range", "required", "too-long", "unknown-value"],
             ValidationCodes.All.Order());
 }

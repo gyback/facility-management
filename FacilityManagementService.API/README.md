@@ -325,7 +325,9 @@ The document is served at `/openapi/v1.json` in every environment,
 anonymously. Problem responses use one `Problem` schema, a union on `code`: a
 code whose problem has fields of its own, such as `nights`, has its own schema,
 and the other codes share `OtherProblem`. The `ProblemCode` enum lists every
-code; validation errors use the `ValidationErrorCode` enum.
+code. `ValidationError` is a union on `code` in the same way, with a schema for
+each code that has `parameters`, and the `ValidationErrorCode` enum lists its
+codes.
 Every `POST` declares the required `Idempotency-Key` header. The discriminator
 of a polymorphic contract, such as a warning's `code`, is required in each
 subtype, so the generated client can narrow the union on it.
@@ -478,9 +480,20 @@ The text is longer than allowed. `maxLength`: the most characters allowed.
 
 #### out-of-range
 
-The value is outside the allowed range. `minimum` and `maximum`: the bounds.
+The number is outside the allowed range. `minimum` and `maximum`: the lowest
+and highest number allowed.
+
+#### date-out-of-range
+
+The date is outside the allowed range. `minimum` and `maximum`: the first and
+last date allowed, as `yyyy-MM-dd`.
 
 #### must-be-after
 
 The value must be after another property's value, e.g. a stay's departure
 after its arrival. `otherProperty`: the camelCase name of the other property.
+
+#### unknown-value
+
+The value is not one of the allowed values. No parameters. A value the API cannot
+read at all, such as an unknown role name, is a `malformed-request` instead.

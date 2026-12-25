@@ -122,7 +122,7 @@ describe("StaysScreen", () => {
         const parameters = { minimum: "2027-07-02", maximum: "2028-07-01" };
         return problem(400, "validation-failed", {
           errors: {
-            to: [{ code: "out-of-range", message: "Server text", parameters: parameters as never }],
+            to: [{ code: "date-out-of-range", message: "Server text", parameters }],
           },
         });
       }),

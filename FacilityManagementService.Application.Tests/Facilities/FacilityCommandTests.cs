@@ -237,10 +237,7 @@ public sealed class FacilityCommandTests
 
         ValidationAssertions.Equal(
             [
-                ValidationError.OutOfRange(
-                    nameof(SetFacilityMemberRole.Role),
-                    nameof(FacilityRole.Member),
-                    nameof(FacilityRole.Administrator)),
+                ValidationError.UnknownValue(nameof(SetFacilityMemberRole.Role)),
             ],
             validator.Validate(new SetFacilityMemberRole(FacilityId.New(), UserId.New(), (FacilityRole)99)));
 
