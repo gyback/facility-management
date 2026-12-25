@@ -68,3 +68,6 @@ updates:
       # Keep the Node.js types on the LTS major version pinned in web/package.json (ADR-0021).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint and openapi-typescript need the TypeScript 5 compiler API (#108).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
