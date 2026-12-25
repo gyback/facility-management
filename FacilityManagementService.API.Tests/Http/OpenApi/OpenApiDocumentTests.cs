@@ -24,6 +24,7 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
         {
             app.MapPost("/things", CreateThing).WithName("CreateThing").ProducesProblem(StatusCodes.Status409Conflict);
             app.MapGet("/things/{thingId:guid}", (Guid thingId) => TypedResults.Ok(thingId.ToString())).WithName("GetThing");
+            app.MapPut("/things/{thingId:guid}", (Guid thingId) => TypedResults.Ok(CommandResponse.NoWarnings)).WithName("UpdateThing");
             app.MapGet("/me", () => TypedResults.Ok("me")).WithName("GetMe").AllowUnregisteredUser();
             app.MapGet("/public", () => TypedResults.Ok("ok")).WithName("GetPublic").AllowAnonymous();
         });
@@ -145,6 +146,28 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
 
         Assert.Equal("string", id.GetProperty("type").GetString());
         Assert.Equal("uuid", id.GetProperty("format").GetString());
+    }
+
+    [Fact]
+    public void A_warning_subtype_requires_its_code()
+    {
+        var mapping = Schemas.GetProperty(nameof(WarningResponse)).GetProperty("discriminator").GetProperty("mapping");
+        var subtype = mapping.GetProperty("capacity-exceeded").GetString()!.Split('/')[^1];
+
+        Assert.Contains(
+            "code",
+            Schemas.GetProperty(subtype).GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
+    [Fact]
+    public void Numbers_are_integers_not_strings()
+    {
+        var mapping = Schemas.GetProperty(nameof(WarningResponse)).GetProperty("discriminator").GetProperty("mapping");
+        var subtype = mapping.GetProperty("capacity-exceeded").GetString()!.Split('/')[^1];
+        var capacity = Schemas.GetProperty(subtype).GetProperty("properties").GetProperty("capacity");
+
+        Assert.Equal(JsonValueKind.String, capacity.GetProperty("type").ValueKind);
+        Assert.Equal("integer", capacity.GetProperty("type").GetString());
     }
 
     private static IEnumerable<string?> Enum(JsonElement schema) =>
