@@ -1,0 +1,80 @@
+import { ApiError, NetworkError } from "@/api/api-error";
+import type { Problem, ValidationError } from "@/api/client";
+import { intl } from "@/test/intl";
+import { describe, expect, it } from "vitest";
+import { errorMessageId, validationMessage, warningMessage } from "./api-messages";
+import { resolveLocale, type MessageId } from "./catalogues";
+import { en } from "./en";
+
+describe("the source catalogue", () => {
+  // Every value that any message uses. A new one has to be added here.
+  const values = {
+    capacity: 12,
+    maximum: 100,
+    maxLength: 4000,
+    minimum: 1,
+    nights: 2,
+    traceId: "trace-1",
+  };
+
+  it.each(Object.keys(en) as MessageId[])("formats %s", (id) => {
+    expect(intl.formatMessage({ id }, values)).not.toBe("");
+  });
+});
+
+describe("resolveLocale", () => {
+  it.each([
+    [["sv-SE", "en-GB", "en"], "en-GB"],
+    [["sv-SE"], "en"],
+    [[], "en"],
+  ])("picks the first language with a catalogue: %j", (languages, locale) => {
+    expect(resolveLocale(languages)).toEqual({ locale, messages: en });
+  });
+});
+
+describe("errorMessageId", () => {
+  const withCode = (status: number, code: string) =>
+    new ApiError(status, { code, status } as Problem);
+
+  it.each([
+    [withCode(409, "stay-deleted"), "problems.stay-deleted"],
+    [withCode(409, "from-a-newer-api"), "errors.conflict"],
+    [withCode(404, "from-a-newer-api"), "errors.not-found"],
+    [withCode(422, "from-a-newer-api"), "errors.rejected"],
+    [new ApiError(503), "errors.unavailable"],
+    [new ApiError(500), "errors.unexpected"],
+    [new NetworkError(null), "errors.network"],
+    [new Error("A bug"), "errors.unexpected"],
+  ])("%s", (error, id) => {
+    expect(errorMessageId(error)).toBe(id);
+  });
+});
+
+describe("validationMessage", () => {
+  // As the API sends it. The generated type says that parameters is always empty.
+  const error = (code: string, parameters = {}) =>
+    ({ code, message: "Server text", parameters }) as ValidationError;
+
+  it("fills in the parameters", () => {
+    expect(validationMessage(intl, error("too-long", { maxLength: 4000 }))).toBe(
+      "Use at most 4,000 characters.",
+    );
+    expect(validationMessage(intl, error("out-of-range", { minimum: 1, maximum: 50 }))).toBe(
+      "Must be between 1 and 50.",
+    );
+  });
+
+  it("never shows the server's text for an unknown code", () => {
+    expect(validationMessage(intl, error("from-a-newer-api"))).toBe(en["errors.rejected"]);
+  });
+});
+
+describe("warningMessage", () => {
+  it.each([
+    [["2027-07-10"], "1 night has more people than the 12 the place sleeps."],
+    [["2027-07-10", "2027-07-11"], "2 nights have more people than the 12 the place sleeps."],
+  ])("picks the plural form for %j", (nights, text) => {
+    const warning = { code: "capacity-exceeded" as const, message: "", nights, capacity: 12 };
+    expect(warningMessage(intl, warning)).toBe(text);
+  });
+});

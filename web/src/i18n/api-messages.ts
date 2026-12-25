@@ -1,0 +1,36 @@
+import { ApiError, NetworkError } from "@/api/api-error";
+import type { ValidationError, Warning } from "@/api/client";
+import type { IntlShape } from "react-intl";
+import { isMessageId, type MessageId } from "./catalogues";
+
+/** The text to show for a failed query or command. Never the server's own text (ADR-0017). */
+export function errorMessageId(error: Error): MessageId {
+  if (error instanceof NetworkError) return "errors.network";
+  if (!(error instanceof ApiError)) return "errors.unexpected";
+
+  const id = `problems.${error.code}`;
+  return isMessageId(id) ? id : statusMessageId(error.status);
+}
+
+/** For a code this build does not know, or an answer from something in front of the API. */
+function statusMessageId(status: number): MessageId {
+  if (status === 403) return "errors.forbidden";
+  if (status === 404) return "errors.not-found";
+  if (status === 409) return "errors.conflict";
+  if (status >= 502 && status <= 504) return "errors.unavailable";
+  if (status >= 400 && status < 500) return "errors.rejected";
+  return "errors.unexpected";
+}
+
+export function validationMessage(intl: IntlShape, { code, parameters }: ValidationError): string {
+  const id = `validation.${code}`;
+  // An unknown code falls back to the message of the 400 it came with.
+  return intl.formatMessage({ id: isMessageId(id) ? id : "errors.rejected" }, parameters);
+}
+
+export function warningMessage(intl: IntlShape, warning: Warning): string {
+  return intl.formatMessage(
+    { id: `warnings.${warning.code}` },
+    { nights: warning.nights.length, capacity: warning.capacity },
+  );
+}
