@@ -137,6 +137,23 @@ describe("failures", () => {
     expect(error).toMatchObject({ timedOut: true });
   });
 
+  it("throws a NetworkError when the connection drops while the body arrives", async () => {
+    // Not through Mock Service Worker, which ends the body normally instead of breaking it off.
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"displayName":'));
+      },
+      pull(controller) {
+        controller.error(new TypeError("terminated"));
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body));
+
+    const error = await failure(createClient().GET("/users/me"));
+
+    expect(error).toBeInstanceOf(NetworkError);
+  });
+
   it("does not disguise a cancelled request as a network failure", async () => {
     const controller = new AbortController();
     controller.abort();

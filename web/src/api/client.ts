@@ -102,6 +102,9 @@ async function send(
   let response: Response;
   try {
     response = await fetch(request, { signal: AbortSignal.any([request.signal, timeout]) });
+    // Only the headers have arrived. Wait for the body here too, so that a connection that drops
+    // halfway is a NetworkError and not an error from openapi-fetch.
+    if (response.ok) await response.clone().arrayBuffer();
   } catch (error) {
     // The caller cancelled, e.g. TanStack Query when the screen that asked is gone.
     if (request.signal.aborted) throw error;
