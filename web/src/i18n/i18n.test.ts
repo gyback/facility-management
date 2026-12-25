@@ -1,5 +1,5 @@
 import { ApiError, NetworkError } from "@/api/api-error";
-import type { Problem, ValidationError } from "@/api/client";
+import type { Problem, ValidationError, Warning } from "@/api/client";
 import { intl } from "@/test/intl";
 import { describe, expect, it } from "vitest";
 import { errorMessageId, validationMessage, warningMessage } from "./api-messages";
@@ -76,5 +76,10 @@ describe("warningMessage", () => {
   ])("picks the plural form for %j", (nights, text) => {
     const warning = { code: "capacity-exceeded" as const, message: "", nights, capacity: 12 };
     expect(warningMessage(intl, warning)).toBe(text);
+  });
+
+  it("has a message for an unknown code, whatever else it carries", () => {
+    const warning = { code: "from-a-newer-api", message: "Server text" } as unknown as Warning;
+    expect(warningMessage(intl, warning)).toBe(en["unknown-warning"]);
   });
 });

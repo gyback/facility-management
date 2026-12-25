@@ -71,6 +71,9 @@ export const en = {
   "validation.required": "This is required.",
   "validation.too-long": "Use at most {maxLength, plural, one {# character} other {# characters}}.",
 
+  // For a warning code that this build does not know. The command succeeded.
+  "unknown-warning":
+    "This was saved, but there’s something you should check. Reload the page to see the latest version.",
   "warnings.capacity-exceeded":
     "{nights, plural, one {# night has} other {# nights have}} more people than the {capacity, number} the place sleeps.",
 } as const satisfies CodeMessages & Record<string, string>;

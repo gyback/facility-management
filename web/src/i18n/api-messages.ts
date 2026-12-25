@@ -29,6 +29,10 @@ export function validationMessage(intl: IntlShape, { code, parameters }: Validat
 }
 
 export function warningMessage(intl: IntlShape, warning: Warning): string {
+  // A tab opened before a deployment can get a code that its build does not know.
+  if (!isMessageId(`warnings.${warning.code}`)) {
+    return intl.formatMessage({ id: "unknown-warning" });
+  }
   return intl.formatMessage(
     { id: `warnings.${warning.code}` },
     { nights: warning.nights.length, capacity: warning.capacity },
