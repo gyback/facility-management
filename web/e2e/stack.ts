@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 // The ports are set in stack.env.
 export const webUrl = "http://localhost:5273";
-export const apiUrl = "http://localhost:5202";
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 const logFolder = fileURLToPath(new URL("../test-results/", import.meta.url));
@@ -63,7 +62,7 @@ export function stopStack() {
   }
 }
 
-/** Creates the first facility and returns the token of its administrator invitation. */
+/** Creates the first facility and returns the link of its administrator invitation. */
 export function bootstrapFacility(name: string, capacity: number): string {
   const output = compose(
     ["run", "--rm", "migrate", "bootstrap"].concat(
@@ -72,7 +71,7 @@ export function bootstrapFacility(name: string, capacity: number): string {
     ),
     { capture: true },
   );
-  const token = /#token=(\S+)/.exec(output)?.[1];
-  if (token === undefined) throw new Error("bootstrap did not print an invitation link.");
-  return decodeURIComponent(token);
+  const link = /\S+#token=\S+/.exec(output)?.[0];
+  if (link === undefined) throw new Error("bootstrap did not print an invitation link.");
+  return link;
 }

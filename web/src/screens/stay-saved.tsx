@@ -1,11 +1,11 @@
 import type { Warning } from "@/api/client";
 import { NightRanges } from "@/components/night-ranges";
 import { Button } from "@/components/ui/button";
+import { useFocusOnMount } from "@/components/use-focus-on-mount";
 import { usePageTitle } from "@/components/use-page-title";
 import { warningMessage } from "@/i18n/api-messages";
 import type { PlainDate } from "@/lib/plain-date";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 interface StaySavedProps {
@@ -18,12 +18,8 @@ interface StaySavedProps {
 export function StaySaved({ facilityId, arrival, warnings }: StaySavedProps) {
   const intl = useIntl();
   usePageTitle(intl.formatMessage({ id: "stay-saved.title" }));
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  // The form that had the focus is gone. This also makes a screen reader read the heading.
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
+  // The form that had the focus is gone.
+  const heading = useFocusOnMount<HTMLHeadingElement>();
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-start gap-5">

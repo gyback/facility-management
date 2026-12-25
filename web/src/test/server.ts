@@ -45,10 +45,32 @@ export function calendar(
   };
 }
 
+export const astrid: Schemas["FacilityMemberResponse"] = {
+  userId: "0198c0de-0000-7000-8000-000000000001",
+  displayName: "Astrid",
+  role: "member",
+};
+
+export const bjorn: Schemas["FacilityMemberResponse"] = {
+  userId: stay.ownerId,
+  displayName: "Bjorn",
+  role: "administrator",
+};
+
+export function facility(
+  ...members: Schemas["FacilityMemberResponse"][]
+): Schemas["FacilityResponse"] {
+  const { id, name, capacity } = lakeCabin;
+  return { id, name, capacity, members };
+}
+
 /** Answers as the API does for a registered user who is a member of one facility, with one stay. */
 export const server = setupServer(
   http.get(`${apiBaseUrl}/users/me`, () => HttpResponse.json(registeredUser)),
   http.get(`${apiBaseUrl}/facilities`, () => HttpResponse.json([lakeCabin])),
+  http.get(`${apiBaseUrl}/facilities/:facilityId`, () =>
+    HttpResponse.json(facility(astrid, bjorn)),
+  ),
   http.get(`${apiBaseUrl}/facilities/:facilityId/stays`, () => HttpResponse.json(calendar(stay))),
 );
 

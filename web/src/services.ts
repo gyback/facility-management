@@ -1,5 +1,6 @@
 import { createApiClient, type ApiClient } from "@/api/client";
 import { createQueryClient } from "@/api/query-client";
+import { captureInvitationToken } from "@/auth/invitation-token";
 import { createSession } from "@/auth/session";
 import { createUserManager } from "@/auth/user-manager";
 import type { AppConfig } from "@/config/app-config";
@@ -16,6 +17,9 @@ export interface Services {
 }
 
 export function createServices(config: AppConfig): Services {
+  // First, so that the token never gets into the router's state or the path to return to.
+  captureInvitationToken();
+
   const userManager = createUserManager(config);
   const session = createSession(userManager);
   const api = createApiClient({
