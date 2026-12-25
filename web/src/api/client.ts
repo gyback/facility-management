@@ -7,7 +7,10 @@ import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
 
-/** A problem details response (RFC 9457, ADR-0017). Switch on `code`; never show `detail`. */
+/**
+ * A problem details response (RFC 9457, ADR-0017), a union discriminated by `code`. Switch on
+ * `code`; never show `detail`.
+ */
 export type Problem = Schemas["Problem"];
 
 /** Every problem code, including domain rule codes. The key of its translation. */

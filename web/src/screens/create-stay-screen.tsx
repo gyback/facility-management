@@ -10,7 +10,7 @@ import { usePageTitle } from "@/components/use-page-title";
 import { FormField } from "@/forms/form-field";
 import { setServerErrors } from "@/forms/set-server-errors";
 import { useDateRules } from "@/forms/use-date-rules";
-import { errorMessageId } from "@/i18n/api-messages";
+import { errorMessage } from "@/i18n/api-messages";
 import type { PlainDate } from "@/lib/plain-date";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -82,7 +82,7 @@ export function CreateStayScreen() {
             // fields that can solve it have `arrival` in their `deps`, which clears the error.
             setError(
               "arrival",
-              { type: error.code, message: intl.formatMessage({ id: errorMessageId(error) }) },
+              { type: error.code, message: errorMessage(intl, error) },
               { shouldFocus: true },
             );
           } else if (!setServerErrors(error, fields, setError, intl)) {

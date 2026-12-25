@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ApiError, NetworkError } from "./api-error";
-import type { ProblemCode } from "./client";
+import type { Problem, ProblemCode } from "./client";
 import { retryDelay, shouldRetry, shouldRetryCommand } from "./query-client";
 
 const apiError = (status: number, code: ProblemCode, retryAfterSeconds?: number) =>
-  new ApiError(status, { type: "", title: "", status, code, traceId: "" }, retryAfterSeconds);
+  new ApiError(status, { status, code } as Problem, retryAfterSeconds);
 
 describe("shouldRetry", () => {
   it.each([
