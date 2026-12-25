@@ -57,12 +57,12 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
-      - name: Generate and type-check the API client
+      # The web job type-checks the frontend against it.
+      - name: Generate the API client
         working-directory: web
         run: |
           pnpm install --frozen-lockfile
           pnpm generate:api
-          pnpm typecheck
 
       - name: Check the API client is up to date
         run: |
@@ -74,9 +74,59 @@ jobs:
       - name: Run unit and integration tests
         run: dotnet test --no-build --configuration Release
 
+  web:
+    name: Build and test the web frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: web/package.json
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      # Built once per commit: the web image (#88) and Static Web Apps (#13) both use this output
+      # (ADR-0021).
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: web/dist
+          if-no-files-found: error
+          retention-days: 7
+
   build:
     name: Build and push image
-    needs: [test]
+    needs: [test, web]
     runs-on: ubuntu-latest
     permissions:
       contents: read

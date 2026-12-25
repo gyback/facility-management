@@ -2,8 +2,7 @@
 
 The single-page app of
 [ADR-0021](../docs/adr/0021-build-the-frontend-as-a-react-single-page-app-with-vite.md).
-For now it holds only the TypeScript client for the API (#17); the app itself
-is scaffolded in [#93](https://github.com/gyback/facility-management/issues/93).
+React and TypeScript, built by Vite into static files.
 
 ## Requirements
 
@@ -18,15 +17,87 @@ corepack enable
 pnpm install
 ```
 
+## Running it
+
+Start the database and the mock OIDC server
+([Docker Compose](../docs/docker-compose.md#local-development)) and the API,
+then:
+
+```shell
+pnpm dev
+```
+
+The app runs on `http://localhost:5173`, the only origin the API allows in
+development. The mock's login page signs you in as whatever user name you type.
+A new name isn't linked to a user, so the app asks for an invitation. There is
+no screen for accepting one yet: send the token that `bootstrap` prints to
+`POST /invitations/accept` (see the
+[API README](../FacilityManagementService.API/README.md#operator-commands)).
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Development server. |
+| `pnpm build`, `pnpm preview` | Builds into `dist/`, and serves that build on the same address. |
+| `pnpm lint`, `pnpm format` | ESLint, and Prettier writing its changes. CI runs `pnpm format:check`. |
+| `pnpm typecheck` | `tsc` without output. |
+| `pnpm test`, `pnpm test:watch` | Vitest with Testing Library. Mock Service Worker answers the API calls. |
+
+## Configuration
+
+The app reads `/config.json` from its own origin before it renders. Nothing
+environment-specific is compiled in, so one build runs everywhere:
+
+```json
+{
+  "apiBaseUrl": "http://localhost:5102",
+  "oidc": {
+    "authority": "http://localhost:8080/default",
+    "clientId": "facility-management-web",
+    "scopes": "openid profile offline_access"
+  }
+}
+```
+
+The dev and preview servers serve the values above. To change them, set
+`WEB_API_BASE_URL`, `WEB_OIDC_AUTHORITY`, `WEB_OIDC_CLIENT_ID` or
+`WEB_OIDC_SCOPES` in `web/.env.local`, which git ignores. For the API in
+Compose rather than in the IDE:
+
+```shell
+WEB_OIDC_AUTHORITY=http://oidc.localhost:8080/default
+```
+
+That API also needs `Cors__AllowedOrigins__0=http://localhost:5173` in the
+stack's `.env`.
+
+Signing in uses the browser's Web Crypto API, which works only over HTTPS or
+on `localhost`.
+
+## Structure
+
+| Folder | What it holds |
+|---|---|
+| `src/api/` | The API client, queries and `useCommand`. |
+| `src/auth/` | Sign-in, token renewal, and the gates in front of the screens. |
+| `src/components/` | Shared components. `ui/` holds the ones copied from shadcn/ui. |
+| `src/config/` | Reading `config.json`. |
+| `src/forms/` | Putting the API's validation errors on a form's fields. |
+| `src/i18n/` | The message catalogues, and the messages for the API's codes. |
+| `src/screens/` | One component per screen. `src/router.tsx` maps URLs to them. |
+
+Every text shown to users is a message in `src/i18n/en.ts`; ESLint rejects
+literal text in JSX.
+
 ## The API client
 
-`src/api/` holds three files:
+These files in `src/api/` make up the client:
 
 | File | What it is |
 |---|---|
 | `openapi.json` | The API's OpenAPI document. Every build of `FacilityManagementService.API` writes it. Never edit it by hand. |
 | `schema.d.ts` | TypeScript types generated from `openapi.json` by [openapi-typescript](https://openapi-ts.dev/). Never edit it by hand. |
-| `client.ts` | Written by hand: `createApiClient`, built on [openapi-fetch](https://openapi-ts.dev/openapi-fetch/), and named types for problems, validation errors and warnings. |
+| `client.ts` | Written by hand: `createApiClient`, built on [openapi-fetch](https://openapi-ts.dev/openapi-fetch/), and named types for problems, validation errors and warnings. It attaches the access token and the idempotency key. |
+| `api-error.ts` | `ApiError`, for an error status, and `NetworkError`, for no answer. The client throws them, so TanStack Query sees every failure. |
 
 After changing an endpoint or a contract in the API:
 
@@ -40,16 +111,25 @@ Commit `openapi.json` and `schema.d.ts` with the API change. CI builds the API,
 regenerates both files and fails if they differ from what is committed, or if
 the frontend no longer type-checks against the new contract.
 
-```ts
-import { createApiClient } from "./api/client";
+Reads are query options in `queries.ts`, for `useQuery` and the router's
+loaders. Commands go through `useCommand`:
 
-const api = createApiClient("http://localhost:5102");
-const { data, error } = await api.POST("/facilities/{facilityId}/stays", {
-  params: { path: { facilityId }, header: { "Idempotency-Key": crypto.randomUUID() } },
-  body: { arrival: "2027-07-10", departure: "2027-07-12", partySize: 4, status: "tentative", isExclusive: false, note: null },
+```tsx
+const createFacility = useCommand({
+  send: (api, input: { name: string; capacity: number }) =>
+    dataOf(api.POST("/facilities", { body: input })),
+  invalidates: [["facilities"]],
 });
-// error is a Problem: switch on error.code. data.warnings is a union on code.
+
+createFacility.run({ name: "Lake Cabin", capacity: 12 });
+// createFacility.error is an ApiError or a NetworkError: show errorMessageId(error).
+// createFacility.data.warnings is a union on code: show warningMessage(intl, warning).
 ```
+
+It makes one idempotency key per user action. Running the same input again
+after a failure sends the same key, and another input makes a new one
+(ADR-0017). Queries and commands retry network failures, timeouts and `502`,
+`503` and `504` for about a minute, which covers a cold start (ADR-0006).
 
 Problem, validation and warning codes are string unions (`ProblemCode`,
 `ValidationErrorCode`, `WarningCode`), so a translation table typed as

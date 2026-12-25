@@ -1,0 +1,23 @@
+import { RegistrationGate } from "@/auth/registration-gate";
+import { SignOutButton } from "@/components/sign-out-button";
+import { Link, Outlet } from "@tanstack/react-router";
+import { FormattedMessage } from "react-intl";
+
+/** The frame around every screen that needs a registered user. */
+export function AppLayout() {
+  return (
+    <RegistrationGate>
+      <header className="border-b">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
+          <Link to="/" className="font-semibold">
+            <FormattedMessage id="app.name" />
+          </Link>
+          <SignOutButton />
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl p-4">
+        <Outlet />
+      </main>
+    </RegistrationGate>
+  );
+}

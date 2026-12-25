@@ -47,3 +47,19 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+    groups:
+      web:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Keep the Node.js types on the LTS major version pinned in web/package.json (ADR-0021).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
