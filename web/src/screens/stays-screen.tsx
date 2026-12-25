@@ -6,15 +6,18 @@ import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/components/use-page-title";
-import { formatPlainDate } from "@/lib/plain-date";
+import { addDays, daysBetween, formatPlainDate } from "@/lib/plain-date";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { StayCalendar } from "./stay-calendar";
+import type { StayRange } from "./stay-range";
 import { StayRangeForm } from "./stay-range-form";
 
 const route = getRouteApi("/registered/facilities/$facilityId");
 
-/** The stays at a facility in a range of nights. The calendar view is #10. */
+/** The stays at a facility in a range of nights, on a calendar and as a list with the details. */
 export function StaysScreen() {
   const intl = useIntl();
   const { facilityId } = route.useParams();
@@ -52,8 +55,12 @@ export function StaysScreen() {
         </div>
       </div>
       <StayRangeForm range={range} error={error} onChange={(search) => void navigate({ search })} />
+      <RangeLinks facilityId={facilityId} range={range} />
       {data ? (
-        <StayList stays={data.stays} />
+        <>
+          <StayCalendar range={range} calendar={data} onSelect={focusStay} />
+          <StayList stays={data.stays} />
+        </>
       ) : isRangeRefused ? null : error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : (
@@ -61,6 +68,46 @@ export function StaysScreen() {
       )}
     </div>
   );
+}
+
+/** The nights before and after the ones on screen, as many as there are now. */
+function RangeLinks({ facilityId, range }: { facilityId: string; range: StayRange }) {
+  const nights = daysBetween(range.from, range.to);
+  // The form says what is wrong with such a range.
+  if (nights <= 0) return null;
+  return (
+    <div className="flex justify-between gap-3">
+      <Button asChild variant="outline">
+        <Link
+          to="/facilities/$facilityId"
+          params={{ facilityId }}
+          search={{ from: addDays(range.from, -nights), to: range.from }}
+        >
+          <ChevronLeft aria-hidden />
+          <FormattedMessage id="stays.earlier" />
+        </Link>
+      </Button>
+      <Button asChild variant="outline">
+        <Link
+          to="/facilities/$facilityId"
+          params={{ facilityId }}
+          search={{ from: range.to, to: addDays(range.to, nights) }}
+        >
+          <FormattedMessage id="stays.later" />
+          <ChevronRight aria-hidden />
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+function detailsId(stayId: string) {
+  return `stay-${stayId}`;
+}
+
+/** Brings a stay's details into view, and makes a screen reader read them. */
+function focusStay(stayId: string) {
+  document.getElementById(detailsId(stayId))?.focus();
 }
 
 function StayList({ stays }: { stays: components["schemas"]["StaySummaryResponse"][] }) {
@@ -73,37 +120,47 @@ function StayList({ stays }: { stays: components["schemas"]["StaySummaryResponse
     );
   }
   return (
-    <ul className="flex flex-col gap-3">
-      {stays.map((stay) => (
-        <li key={stay.id} className="flex flex-col gap-1 rounded-lg border p-4">
-          <p className="font-medium break-words">{stay.ownerDisplayName}</p>
-          <p>
-            <FormattedMessage
-              id="stays.dates"
-              values={{
-                arrival: formatPlainDate(intl, stay.arrival),
-                departure: formatPlainDate(intl, stay.departure),
-              }}
-            />
-          </p>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <li>
-              <FormattedMessage id="stays.party-size" values={{ people: stay.partySize }} />
-            </li>
-            <li>
-              <FormattedMessage id={`stays.status.${stay.status}`} />
-            </li>
-            {stay.isExclusive && (
+    <section aria-labelledby="details-title" className="flex flex-col gap-3">
+      <h2 id="details-title" className="text-lg font-semibold">
+        <FormattedMessage id="stays.details" />
+      </h2>
+      <ul className="flex flex-col gap-3">
+        {stays.map((stay) => (
+          <li
+            key={stay.id}
+            id={detailsId(stay.id)}
+            tabIndex={-1}
+            className="flex scroll-my-4 flex-col gap-1 rounded-lg border p-4 outline-none focus:ring-[3px] focus:ring-ring"
+          >
+            <p className="font-medium break-words">{stay.ownerDisplayName}</p>
+            <p>
+              <FormattedMessage
+                id="stays.dates"
+                values={{
+                  arrival: formatPlainDate(intl, stay.arrival),
+                  departure: formatPlainDate(intl, stay.departure),
+                }}
+              />
+            </p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <li>
-                <FormattedMessage id="stays.exclusive" />
+                <FormattedMessage id="stays.party-size" values={{ people: stay.partySize }} />
               </li>
+              <li>
+                <FormattedMessage id={`stays.status.${stay.status}`} />
+              </li>
+              {stay.isExclusive && (
+                <li>
+                  <FormattedMessage id="stays.exclusive" />
+                </li>
+              )}
+            </ul>
+            {stay.note !== null && (
+              <p className="text-sm break-words whitespace-pre-line">{stay.note}</p>
             )}
-          </ul>
-          {stay.note !== null && (
-            <p className="text-sm break-words whitespace-pre-line">{stay.note}</p>
-          )}
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

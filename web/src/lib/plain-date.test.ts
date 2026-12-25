@@ -2,8 +2,11 @@ import { intl } from "@/test/intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addDays,
+  daysBetween,
+  firstDayOfWeek,
   formatPlainDate,
   formatPlainDateRange,
+  isoWeekday,
   isPlainDate,
   today,
   toRanges,
@@ -45,6 +48,33 @@ describe("addDays", () => {
     ["2027-07-10", -10, "2027-06-30"],
   ])("%s and %i days is %s", (date, days, result) => {
     expect(addDays(date, days)).toBe(result);
+  });
+});
+
+describe("daysBetween", () => {
+  it.each([
+    // The clocks change in Europe on this night.
+    ["2027-03-27", "2027-03-29", 2],
+    ["2027-12-31", "2028-01-01", 1],
+    ["2027-07-10", "2027-07-10", 0],
+    ["2027-07-10", "2027-07-08", -2],
+  ])("from %s to %s is %i", (from, to, days) => {
+    expect(daysBetween(from, to)).toBe(days);
+  });
+});
+
+describe("weeks", () => {
+  it("numbers the days from Monday to Sunday", () => {
+    expect(isoWeekday("2027-07-05")).toBe(1);
+    expect(isoWeekday("2027-07-11")).toBe(7);
+  });
+
+  it.each([
+    ["en-US", 7],
+    ["en-GB", 1],
+    ["sv-SE", 1],
+  ])("start in %s on day %i", (locale, day) => {
+    expect(firstDayOfWeek(locale)).toBe(day);
   });
 });
 
