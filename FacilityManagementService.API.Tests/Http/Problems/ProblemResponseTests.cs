@@ -47,6 +47,8 @@ public sealed class ProblemResponseTests : IAsyncLifetime
             ValidationError.Required("Body"),
             ValidationError.TooLong("Body", 4000),
             ValidationError.MustBeAfter("Guests[0].To", "From"),
+            ValidationError.DateOutOfRange("Departure", new DateOnly(2027, 7, 11), new DateOnly(2028, 7, 10)),
+            ValidationError.OutOfRange("PartySize", 1, 1000),
         ])));
         app.MapGet("/unregistered", () => Throw(new UnregisteredUserException()));
         app.MapGet("/forbidden", () => Throw(new ForbiddenException("Secret reason.")));
@@ -67,13 +69,19 @@ public sealed class ProblemResponseTests : IAsyncLifetime
 
         Assert.Equal("The request failed validation.", problem.GetProperty("title").GetString());
         var errors = problem.GetProperty("errors");
-        Assert.Equal(["body", "guests[0].to"], errors.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["body", "guests[0].to", "departure", "partySize"], errors.EnumerateObject().Select(property => property.Name));
         Assert.Equal(
             """[{"code":"required","message":"Is required.","parameters":{}},{"code":"too-long","message":"Must be at most 4000 characters.","parameters":{"maxLength":4000}}]""",
             errors.GetProperty("body").GetRawText());
         Assert.Equal(
             """[{"code":"must-be-after","message":"Must be after from.","parameters":{"otherProperty":"from"}}]""",
             errors.GetProperty("guests[0].to").GetRawText());
+        Assert.Equal(
+            """[{"code":"date-out-of-range","message":"Must be between 2027-07-11 and 2028-07-10.","parameters":{"minimum":"2027-07-11","maximum":"2028-07-10"}}]""",
+            errors.GetProperty("departure").GetRawText());
+        Assert.Equal(
+            """[{"code":"out-of-range","message":"Must be between 1 and 1000.","parameters":{"minimum":1,"maximum":1000}}]""",
+            errors.GetProperty("partySize").GetRawText());
     }
 
     [Fact]
