@@ -175,6 +175,9 @@ describe("StaysScreen", () => {
     expect(screen.getByLabelText("Until")).toHaveAccessibleDescription(message);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByText(/Server/)).not.toBeInTheDocument();
+    // They would only lead to other ranges that are too long.
+    expect(screen.queryByRole("link", { name: "Earlier" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Later" })).not.toBeInTheDocument();
 
     const before = requests;
     await userEvent.click(screen.getByRole("button", { name: "Show" }));

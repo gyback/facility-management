@@ -55,7 +55,8 @@ export function StaysScreen() {
         </div>
       </div>
       <StayRangeForm range={range} error={error} onChange={(search) => void navigate({ search })} />
-      <RangeLinks facilityId={facilityId} range={range} />
+      {/* As long as the refused range, the ones before and after it would be refused too. */}
+      {!isRangeRefused && <RangeLinks facilityId={facilityId} range={range} />}
       {data ? (
         <>
           <StayCalendar range={range} calendar={data} onSelect={focusStay} />
