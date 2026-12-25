@@ -23,6 +23,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}/api
+  WEB_IMAGE_NAME: ${{ github.repository }}/web
 
 jobs:
   test:
@@ -178,6 +179,62 @@ jobs:
           IMAGE_REPO=$(echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
           echo "image-ref=${IMAGE_REPO}@${{ steps.build-and-push.outputs.digest }}" >> "$GITHUB_OUTPUT"
 
+  build-web:
+    name: Build and push web image
+    needs: [test, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image-ref: ${{ steps.image.outputs.image-ref }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.WEB_IMAGE_NAME }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push container image
+        id: build-and-push
+        uses: docker/build-push-action@v7
+        with:
+          context: web
+          pull: true
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Export immutable image reference
+        id: image
+        if: github.event_name != 'pull_request'
+        run: |
+          IMAGE_REPO=$(echo "${{ env.REGISTRY }}/${{ env.WEB_IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
+          echo "image-ref=${IMAGE_REPO}@${{ steps.build-and-push.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
   terraform-plan:
     name: Terraform validate and plan
     if: github.event_name == 'pull_request'
@@ -289,7 +346,7 @@ jobs:
 
   deploy-staging:
     name: Deploy to staging (homelab)
-    needs: [build]
+    needs: [build, build-web]
     if: >-
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/master' &&
@@ -298,6 +355,7 @@ jobs:
     environment: staging
     env:
       API_IMAGE: ${{ needs.build.outputs.image-ref }}
+      WEB_IMAGE: ${{ needs.build-web.outputs.image-ref }}
       # The stack's .env lives on the runner host, outside the checkout, which is cleaned on every run.
       STAGING_ENV_FILE: ${{ vars.STAGING_ENV_FILE || '/srv/facility-management/staging.env' }}
     steps:

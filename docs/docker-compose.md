@@ -2,7 +2,7 @@
 
 `docker-compose.yml` at the repository root runs the homelab staging stack
 ([ADR-0006](adr/0006-deploy-to-azure-free-tiers-with-homelab-staging.md)) and
-the services that local development needs. It pulls the API image that CI
+the services that local development needs. It pulls the images that CI
 built, and never builds one itself
 ([ADR-0007](adr/0007-keep-the-deployment-target-portable.md), constraint 6).
 
@@ -12,9 +12,7 @@ built, and never builds one itself
 | `oidc` | The mock OpenID Connect server, `navikt/mock-oauth2-server` ([ADR-0015](adr/0015-authenticate-with-entra-external-id-and-invitation-linked-users.md)). Its login page signs you in as whatever user name you type, and that name becomes the token's `sub`. Every token gets the API's audience. Published on port `8080`. |
 | `migrate` | The API image's `migrate` command, run once: it creates the database if needed and applies pending migrations, then exits. |
 | `api` | The API, published on port `5102`. It starts after `migrate` has succeeded. |
-
-The web frontend joins the stack once it has an image
-([#88](https://github.com/gyback/facility-management/issues/88)).
+| `web` | The web frontend ([ADR-0021](adr/0021-build-the-frontend-as-a-react-single-page-app-with-vite.md)): nginx serving the build, published on port `5173`. It writes `config.json` and the Content Security Policy from its `WEB_` settings when it starts, so one image runs everywhere. |
 
 ## Configuration
 
@@ -28,6 +26,9 @@ Compose reads `.env` next to `docker-compose.yml`. Copy
   ([ADR-0019](adr/0019-make-commands-idempotent-with-commit-markers.md)).
   Generate it with `openssl rand -base64 32`.
 
+Keep `Cors__AllowedOrigins__0`, which `.env.example` already sets. Without it
+the browser blocks the frontend's calls to the API.
+
 Upper-case names are Compose variables; `.env.example` lists them with their
 defaults. Names in the API's `Section__Key` form are API settings. `.env` is
 passed as-is to the `api` and `migrate` containers, so any API setting can be
@@ -36,8 +37,10 @@ set there, for example `Cors__AllowedOrigins__0`. The database connection, the
 take precedence over `.env`.
 
 `FRONTEND_BASE_URL` is the origin people open the web frontend at. Invitation
-links point there, including the one `bootstrap` prints. It defaults to the
-frontend's development server, `http://localhost:5173`.
+links point there, including the one `bootstrap` prints. It defaults to
+`http://localhost:5173`, where both the `web` service and the frontend's
+development server run. `WEB_API_BASE_URL` is the API's address as the browser
+reaches it, by default `http://localhost:5102`.
 
 Compose expands `$` in every `.env` value, even inside double quotes, so an
 unquoted `DB_SA_PASSWORD=Ab1$xyz` reaches the containers as `Ab1` (with a
@@ -58,8 +61,16 @@ the `api` container must reach the mock under the same address:
   published port.
 
 `OIDC_HOST` defaults to `oidc.localhost`: browsers resolve any `*.localhost`
-name to the local machine. On the homelab, set it to the host's name on the
-home network.
+name to the local machine.
+
+### Sign-in needs HTTPS or localhost
+
+The frontend signs in with PKCE, which uses the browser's Web Crypto API.
+Browsers offer that API only over HTTPS and on `localhost`. Opened at
+`http://staging.home.arpa:5173`, the frontend loads but signing in fails.
+Serving it over HTTPS isn't enough by itself: the browser then blocks calls to
+an API or a mock server on plain HTTP, so all three need HTTPS, and the stack
+has nothing that terminates it yet.
 
 ## Local development
 
@@ -73,17 +84,30 @@ docker compose up -d db oidc
 `http://localhost:8080/default`. Set the same `sa` password in user secrets
 (see the [Infrastructure README](../FacilityManagementService.Infrastructure/README.md#configuration)).
 
-To run the whole stack, including the API image:
+To run the whole stack, including the API and web images:
 
 ```shell
 docker compose up -d
 ```
+
+Then open `http://localhost:5173`. The `web` service uses the same port as
+`pnpm dev`, because that is the origin the API allows. To use the development
+server against the rest of the stack, stop the service first:
+`docker compose stop web`.
 
 To run your working copy, build the image and point `API_IMAGE` at it:
 
 ```shell
 docker build -f FacilityManagementService.API/Dockerfile -t facility-management-api:dev .
 API_IMAGE=facility-management-api:dev docker compose up -d
+```
+
+The web image takes the build from `web/dist`, so build that first:
+
+```shell
+pnpm --dir web build
+docker build -t facility-management-web:dev web
+WEB_IMAGE=facility-management-web:dev docker compose up -d
 ```
 
 The API run from the IDE expects tokens issued by `localhost:8080`; the API in
@@ -99,8 +123,8 @@ which already has the database and frontend settings:
 docker compose run --rm migrate bootstrap --facility-name "Lake Cabin" --capacity 12
 ```
 
-`bootstrap` prints an invitation link to the web frontend. Until the frontend
-is in the stack, nothing answers at that link. Accept the invitation through
+`bootstrap` prints an invitation link to the web frontend, which has no screen
+for accepting it yet. Accept the invitation through
 the API instead, with the part of the link after `#token=` as the `token`:
 
 ```http
@@ -122,8 +146,9 @@ The `deploy-staging` job in
 self-hosted runner labelled `homelab`, when the repository variable
 `STAGING_ENABLED` is `true`. Each run checks out the repository, links the
 stack's environment file as `.env`, pulls the images, runs `migrate`, and
-updates the stack with `docker compose up -d`. `API_IMAGE` is set to the digest
-the `build` job just pushed, and takes precedence over any value in the file.
+updates the stack with `docker compose up -d`. `API_IMAGE` and
+`WEB_IMAGE` are set to the digests that the `build` and `build-web` jobs just
+pushed, and take precedence over any value in the file.
 
 One-time setup on the runner host:
 
@@ -131,17 +156,23 @@ One-time setup on the runner host:
    checkout cleans the workspace on every run:
    `/srv/facility-management/staging.env`, or another path set in the
    repository variable `STAGING_ENV_FILE`. Start from `.env.example`.
-2. Set `OIDC_HOST` to the host's name on the home network, such as
-   `staging.home.arpa`. The browser and the `api` container must both use that
-   name for the mock server (see above).
-3. Set `FRONTEND_BASE_URL` and `Cors__AllowedOrigins__0` to the frontend's
-   origin on the home network. Otherwise invitation links point at `localhost`,
-   and the browser blocks the frontend's calls to the API.
-4. Restrict the file to the runner's user (`chmod 600`): it holds the database
+2. Keep the default addresses (`OIDC_HOST`, `FRONTEND_BASE_URL`,
+   `WEB_API_BASE_URL` and `Cors__AllowedOrigins__0`). The host's name on the
+   home network doesn't work for signing in
+   ([see above](#sign-in-needs-https-or-localhost)).
+3. Restrict the file to the runner's user (`chmod 600`): it holds the database
    password and the command results key.
 
-The database port stays on the host's loopback interface. The API and the mock
-are reachable from the home network on ports `5102` and `8080`, and staging is
-not exposed beyond it (ADR-0006). The Compose project is named
-`facility-management`, so the stack and its volume are the same whichever
+To use staging, forward its ports to your own machine and open
+`http://localhost:5173` there. Stop a local stack first, since it uses the same
+ports:
+
+```shell
+ssh -N -L 5173:localhost:5173 -L 5102:localhost:5102 -L 8080:localhost:8080 <host>
+```
+
+The database port stays on the host's loopback interface. The frontend, the API
+and the mock are reachable from the home network on ports `5173`, `5102` and
+`8080`, and staging is not exposed beyond it (ADR-0006). The Compose project is
+named `facility-management`, so the stack and its volume are the same whichever
 directory the runner checks out into.

@@ -73,6 +73,11 @@ stack's `.env`.
 Signing in uses the browser's Web Crypto API, which works only over HTTPS or
 on `localhost`.
 
+The web image (`Dockerfile`, `nginx/`) serves `dist/` with nginx and writes
+`/config.json` and the Content Security Policy from the same four variables
+when it starts. There they are all required. See
+[Docker Compose](../docs/docker-compose.md).
+
 ## Structure
 
 | Folder | What it holds |
