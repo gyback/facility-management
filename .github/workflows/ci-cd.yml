@@ -319,7 +319,9 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps --only-shell chromium
 
+      # A step that times out fails, so the results are uploaded. A job that does is cancelled.
       - name: Run the end-to-end tests
+        timeout-minutes: 15
         working-directory: web
         run: pnpm test:e2e
 
@@ -489,11 +491,13 @@ jobs:
   deploy-production:
     name: Deploy to production (Azure)
     needs: [build, e2e, deploy-staging]
+    # !failure() lets a skipped staging deployment through, but also a cancelled e2e job.
     if: >-
       !failure() &&
       !cancelled() &&
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/master' &&
+      needs.e2e.result == 'success' &&
       (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') &&
       vars.AZURE_CLIENT_ID != ''
     runs-on: ubuntu-latest
