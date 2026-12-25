@@ -1,0 +1,122 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { bootstrapFacility } from "./stack.ts";
+
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+}
+
+/** Signs in on the mock server's own login page. */
+async function signIn(page: Page, username: string) {
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.locator("input[name=username]").fill(username);
+  await page.locator("[type=submit]").click();
+}
+
+/** The Content Security Policy blocks silently, apart from a message in the console. */
+function collectPolicyViolations(page: Page): string[] {
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) violations.push(message.text());
+  });
+  return violations;
+}
+
+test("accept an invitation, create a stay over capacity and invite someone", async ({
+  page,
+  browser,
+}) => {
+  const policyViolations = collectPolicyViolations(page);
+  const bootstrapLink = bootstrapFacility("Lake Cabin", 2);
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expectAccessible(page);
+
+  await signIn(page, "astrid");
+  // Compose doesn't wait until the API answers. The app tries again for about a minute.
+  await expect(page.getByRole("heading", { name: "Ask for an invitation" })).toBeVisible({
+    timeout: 75_000,
+  });
+  await expectAccessible(page);
+
+  await page.goto(bootstrapLink);
+  await expect(page.getByRole("heading", { name: "Accept your invitation" })).toBeVisible();
+  expect(page.url()).not.toContain("token");
+  await expectAccessible(page);
+  await page.getByLabel("Your name, as the others will see it").fill("Astrid");
+  await page.getByRole("button", { name: "Accept invitation" }).click();
+
+  await expect(page.getByRole("heading", { name: "Stays at Lake Cabin" })).toBeVisible();
+  await expect(page.getByText("Nobody has planned a stay on these dates yet.")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Add a stay" }).click();
+  await expect(page.getByRole("heading", { name: "Add a stay" })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByLabel("Arrival").fill("2030-07-01");
+  await page.getByLabel("Departure").fill("2030-07-04");
+  await page.getByLabel("Number of people").fill("3");
+  await page.getByRole("button", { name: "Save stay" }).click();
+
+  await expect(page.getByRole("heading", { name: "Your stay is saved" })).toBeVisible();
+  await expect(
+    page.getByText("3 nights have more people than the 2 the place sleeps."),
+  ).toBeVisible();
+  // The night of 4 July is not part of the stay.
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveText([/1 Jul\D+3 Jul 2030/]);
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "See the stays" }).click();
+  await expect(page.getByRole("heading", { name: "Stays at Lake Cabin" })).toBeVisible();
+  await expect(page.getByText("Astrid", { exact: true })).toBeVisible();
+  await expect(page.getByText("3 people", { exact: true })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Members" }).click();
+  await expect(page.getByRole("heading", { name: "Members of Lake Cabin" })).toBeVisible();
+  await expect(page.getByText("There are no invitations waiting to be accepted.")).toBeVisible();
+  await page.getByRole("button", { name: "Create invitation link" }).click();
+  const invitationLink = await page.getByLabel("Invitation link").inputValue();
+  await expect(page.getByRole("button", { name: /^Revoke the invitation/ })).toBeVisible();
+  await expectAccessible(page);
+
+  // Someone else, on a device of their own, who is not signed in when they open the link.
+  const context = await browser.newContext();
+  const guest = await context.newPage();
+  await guest.goto(invitationLink);
+  await expect(guest.getByText("You’ve been invited.")).toBeVisible();
+  await expectAccessible(guest);
+  await signIn(guest, "bjorn");
+  await guest.getByLabel("Your name, as the others will see it").fill("Bjorn");
+  await guest.getByRole("button", { name: "Accept invitation" }).click();
+  await expect(guest.getByRole("heading", { name: "Stays at Lake Cabin" })).toBeVisible();
+
+  // The link works once. Opening it in the same tab changes only the fragment on this page.
+  await guest.goto("/invitations/accept");
+  await expect(guest.getByRole("heading", { name: "Open your invitation link" })).toBeVisible();
+  await guest.goto(invitationLink);
+  await guest.getByRole("button", { name: "Accept invitation" }).click();
+  await expect(
+    guest.getByRole("heading", { name: "This invitation no longer works" }),
+  ).toBeVisible();
+  await expectAccessible(guest);
+
+  await guest.getByRole("link", { name: "Go to the start page" }).click();
+  await guest.getByRole("link", { name: "Members" }).click();
+  await expect(guest.getByText("Bjorn (you)")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Change role of Astrid" })).toBeHidden();
+  await context.close();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Change role of Bjorn" }).click();
+  await expect(page.getByRole("dialog", { name: "Change role of Bjorn" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("radio", { name: "Owner" }).click();
+  await page.getByRole("button", { name: "Save role" }).click();
+  await expect(page.getByText("Bjorn now has this role: Owner.")).toBeVisible();
+
+  expect(policyViolations).toEqual([]);
+});

@@ -29,10 +29,10 @@ pnpm dev
 
 The app runs on `http://localhost:5173`, the only origin the API allows in
 development. The mock's login page signs you in as whatever user name you type.
-A new name isn't linked to a user, so the app asks for an invitation. There is
-no screen for accepting one yet: send the token that `bootstrap` prints to
-`POST /invitations/accept` (see the
-[API README](../FacilityManagementService.API/README.md#operator-commands)).
+A new name isn't linked to a user, so the app asks for an invitation. Open the
+link that `bootstrap` prints (see the
+[API README](../FacilityManagementService.API/README.md#operator-commands)) to
+become the first administrator, and invite other names from the members screen.
 
 | Command | What it does |
 |---|---|
@@ -112,10 +112,10 @@ CI runs the tests on the images it built, and deploys only if they pass.
 |---|---|
 | `e2e/` | The end-to-end tests, and the stack they run against. |
 | `src/api/` | The API client, queries and `useCommand`. |
-| `src/auth/` | Sign-in, token renewal, and the gates in front of the screens. |
+| `src/auth/` | Sign-in, token renewal, the token of an invitation link, and the gates in front of the screens. |
 | `src/components/` | Shared components. `ui/` holds the ones copied from shadcn/ui. |
 | `src/config/` | Reading `config.json`. |
-| `src/forms/` | Form fields, the checks on dates, and putting the API's validation errors on fields. |
+| `src/forms/` | Form fields, the choice of a role, the checks on dates, and putting the API's validation errors on fields. |
 | `src/i18n/` | The message catalogues, and the messages for the API's codes. |
 | `src/lib/` | Helpers, such as `plain-date.ts` for dates without a time. |
 | `src/screens/` | One component per screen. `src/router.tsx` maps URLs to them. |
@@ -126,6 +126,11 @@ with a `Date` of its own (ADR-0021).
 
 Every text shown to users is a message in `src/i18n/en.ts`; ESLint rejects
 literal text in JSX.
+
+An invitation link carries a secret token in its fragment (ADR-0021).
+`src/auth/invitation-token.ts` moves it to session storage before the router
+reads the address. Never log the token or the link, and never put either in an
+error or in a URL that is sent to a server.
 
 ## The API client
 

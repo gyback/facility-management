@@ -1,9 +1,12 @@
 import type { ApiClient } from "@/api/client";
-import { facilitiesQuery, staysQuery } from "@/api/queries";
+import { facilitiesQuery, facilityQuery, staysQuery } from "@/api/queries";
+import { invitationPath } from "@/auth/invitation-token";
+import { AcceptInvitationScreen } from "@/screens/accept-invitation-screen";
 import { AppLayout } from "@/screens/app-layout";
 import { CrashScreen } from "@/screens/crash-screen";
 import { CreateStayScreen } from "@/screens/create-stay-screen";
 import { FacilitiesScreen } from "@/screens/facilities-screen";
+import { MembersScreen } from "@/screens/members-screen";
 import { NotFoundScreen } from "@/screens/not-found-screen";
 import { stayRangeFrom } from "@/screens/stay-range";
 import { StaysScreen } from "@/screens/stays-screen";
@@ -26,12 +29,17 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: NotFoundScreen,
 });
 
-// Accepting an invitation will be a sibling of this route: it has to work before the identity is
-// linked to a user.
 const registeredRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "registered",
   component: AppLayout,
+});
+
+// Not under registeredRoute: it has to work before the identity is linked to a user (ADR-0015).
+const acceptInvitationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: invitationPath,
+  component: AcceptInvitationScreen,
 });
 
 const startRoute = createRoute({
@@ -76,9 +84,20 @@ const createStayRoute = createRoute({
   component: CreateStayScreen,
 });
 
+const membersRoute = createRoute({
+  getParentRoute: () => registeredRoute,
+  path: "/facilities/$facilityId/members",
+  loader: ({ context: { api, queryClient }, params: { facilityId } }) => {
+    queryClient.query(facilitiesQuery(api)).catch(() => undefined);
+    queryClient.query(facilityQuery(api, facilityId)).catch(() => undefined);
+  },
+  component: MembersScreen,
+});
+
 const routeTree = rootRoute.addChildren([
   startRoute,
-  registeredRoute.addChildren([facilitiesRoute, staysRoute, createStayRoute]),
+  acceptInvitationRoute,
+  registeredRoute.addChildren([facilitiesRoute, staysRoute, createStayRoute, membersRoute]),
 ]);
 
 export function createAppRouter(context: RouterContext, history?: RouterHistory) {

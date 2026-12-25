@@ -16,9 +16,11 @@ export const en = {
     "Waking up the service. This can take up to a minute when nobody has used it for a while.",
 
   saving: "Saving…",
+  "dialog.cancel": "Cancel",
 
   "sign-in.title": "Sign in",
   "sign-in.description": "Sign in to see your family’s places and stays.",
+  "sign-in.invited": "You’ve been invited. Sign in to accept the invitation.",
   "sign-in.action": "Sign in",
   "sign-in.failed": "Signing in didn’t work. Please try again.",
   "sign-out.action": "Sign out",
@@ -39,6 +41,7 @@ export const en = {
   "stays.title": "Stays at {facility}",
   "stays.title-without-facility": "Stays",
   "stays.all-facilities": "All your places",
+  "stays.members": "Members",
   "stays.create": "Add a stay",
   "stays.range.from": "From",
   "stays.range.to": "Until",
@@ -83,6 +86,84 @@ export const en = {
   "stay-saved.title": "Your stay is saved",
   "stay-saved.action": "See the stays",
 
+  "roles.title": "Role",
+  "roles.member": "Member",
+  "roles.member.description": "Can see everyone’s stays and add their own.",
+  "roles.owner": "Owner",
+  "roles.owner.description": "Can do what a member can, and is listed as an owner of the place.",
+  "roles.administrator": "Administrator",
+  "roles.administrator.description":
+    "Can also invite people, manage the members and delete anyone’s stays.",
+
+  "accept-invitation.title": "Accept your invitation",
+  "accept-invitation.description":
+    "You’ve been invited to a place where the family plans its stays together.",
+  "accept-invitation.joining-as": "You’ll join as {name}.",
+  "accept-invitation.display-name": "Your name, as the others will see it",
+  "accept-invitation.display-name.hint": "Optional. If you leave it empty, we’ll use {name}.",
+  "accept-invitation.action": "Accept invitation",
+  "accept-invitation.open-places": "Go to your places",
+  "accept-invitation.missing.title": "Open your invitation link",
+  "accept-invitation.missing.description":
+    "There’s no invitation here. Open the whole link that you were sent, or ask for a new one.",
+  // The API also answers this for an invitation that has been accepted (#122).
+  "accept-invitation.invitation-expired.title": "This invitation no longer works",
+  "accept-invitation.invitation-expired.description":
+    "It has expired or has already been used. If you used it yourself, you’ll find the place on the start page. Otherwise, ask for a new one.",
+  "accept-invitation.not-found.title": "We don’t know this invitation",
+  "accept-invitation.not-found.description":
+    "It may have been withdrawn, or part of the link is missing. Open the whole link again, or ask for a new one.",
+  "accept-invitation.already-facility-member.title": "You’re already a member",
+  "accept-invitation.already-facility-member.description":
+    "You don’t need this invitation. It hasn’t been used, so it still works for someone else.",
+
+  "members.title": "Members of {facility}",
+  "members.title-without-facility": "Members",
+  "members.back": "Back to the stays",
+  "members.you": "{name} (you)",
+
+  "change-role.open": "Change role",
+  "change-role.title": "Change role of {name}",
+  "change-role.self":
+    "I understand that I’ll stop being an administrator, and that only another administrator can undo this.",
+  "change-role.action": "Save role",
+  // The role is already translated.
+  "change-role.done": "{name} now has this role: {role}.",
+
+  "remove-member.open": "Remove",
+  "remove-member.open-label": "Remove {name}",
+  "remove-member.title": "Remove {name}?",
+  "remove-member.description":
+    "They can no longer see or use the place. To come back, they need a new invitation.",
+  "remove-member.self.title": "Remove yourself from {facility}?",
+  "remove-member.self.description":
+    "You can no longer see or use the place. To come back, you need a new invitation.",
+  "remove-member.self.acknowledgement": "I understand that I’ll lose access.",
+  "remove-member.done": "{name} has been removed.",
+
+  "invite.title": "Invite someone",
+  "invite.action": "Create invitation link",
+  "invitation-link.title": "The invitation is ready",
+  "invitation-link.description":
+    "Copy the link and send it to the person you’re inviting. It works once, for whoever accepts it first. We can’t show it again.",
+  "invitation-link.label": "Invitation link",
+  // The dates are already formatted.
+  "invitation-link.expires": "Works until {date}.",
+  "invitation-link.copy": "Copy link",
+  "invitation-link.copied": "The link is copied.",
+  "invitation-link.failed": "We couldn’t copy the link. Select it and copy it yourself.",
+  "invitation-link.done": "Done",
+
+  "invitations.title": "Pending invitations",
+  "invitations.empty": "There are no invitations waiting to be accepted.",
+  "invitations.created": "Created {date}",
+  "invitations.expires": "Works until {date}",
+  "revoke-invitation.open": "Revoke",
+  "revoke-invitation.open-label": "Revoke the invitation from {date}: {role}",
+  "revoke-invitation.title": "Revoke this invitation?",
+  "revoke-invitation.description": "Its link stops working. You can’t undo this.",
+  "revoke-invitation.done": "The invitation has been revoked.",
+
   "not-found.title": "Page not found",
   "not-found.description": "The link may be old or mistyped.",
   "not-found.action": "Go to the start page",
@@ -116,7 +197,8 @@ export const en = {
   "problems.idempotency-key-reused": "This was already saved with other details. Reload the page.",
   "problems.internal-error": "Something went wrong on our side. Please try again.",
   "problems.invitation-expired": "This invitation has expired. Ask for a new one.",
-  "problems.last-facility-administrator": "A place needs at least one administrator.",
+  "problems.last-facility-administrator":
+    "A place needs at least one administrator. Make someone else an administrator first.",
   "problems.malformed-request": "The service didn’t understand this. Reload and try again.",
   "problems.method-not-allowed": "The service didn’t understand this. Reload and try again.",
   "problems.not-found": "We couldn’t find this. It may have been removed.",

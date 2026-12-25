@@ -12,10 +12,44 @@ export function currentUserQuery(api: QueryClientApi) {
   });
 }
 
+export const facilitiesKey = ["facilities"] as const;
+
+/** The user's facilities, with the user's role in each. */
 export function facilitiesQuery(api: QueryClientApi) {
   return queryOptions({
-    queryKey: ["facilities"],
+    queryKey: facilitiesKey,
     queryFn: ({ signal }) => dataOf(api.GET("/facilities", { signal })),
+  });
+}
+
+export function facilityKey(facilityId: string) {
+  return ["facility", facilityId] as const;
+}
+
+/** A facility with its members. */
+export function facilityQuery(api: QueryClientApi, facilityId: string) {
+  return queryOptions({
+    queryKey: facilityKey(facilityId),
+    queryFn: ({ signal }) =>
+      dataOf(api.GET("/facilities/{facilityId}", { params: { path: { facilityId } }, signal })),
+  });
+}
+
+export function invitationsKey(facilityId: string) {
+  return ["invitations", facilityId] as const;
+}
+
+/** The invitations that can still be accepted. Only for administrators, and without the links. */
+export function invitationsQuery(api: QueryClientApi, facilityId: string) {
+  return queryOptions({
+    queryKey: invitationsKey(facilityId),
+    queryFn: ({ signal }) =>
+      dataOf(
+        api.GET("/facilities/{facilityId}/invitations", {
+          params: { path: { facilityId } },
+          signal,
+        }),
+      ),
   });
 }
 

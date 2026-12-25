@@ -123,18 +123,8 @@ which already has the database and frontend settings:
 docker compose run --rm migrate bootstrap --facility-name "Lake Cabin" --capacity 12
 ```
 
-`bootstrap` prints an invitation link to the web frontend, which has no screen
-for accepting it yet. Accept the invitation through
-the API instead, with the part of the link after `#token=` as the `token`:
-
-```http
-POST http://localhost:5102/invitations/accept
-Authorization: Bearer <access token from the mock OIDC server>
-Idempotency-Key: <a new UUID>
-Content-Type: application/json
-
-{ "token": "<token>", "displayName": "<your name>" }
-```
+`bootstrap` prints an invitation link to the web frontend. Open it, sign in and
+accept the invitation to become the facility's first administrator.
 
 `docker compose down` stops the stack and keeps the data;
 `docker compose down -v` also deletes the database.

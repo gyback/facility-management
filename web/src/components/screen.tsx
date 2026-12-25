@@ -1,10 +1,19 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
+
+interface ScreenProps {
+  title: ReactNode;
+  /** For moving the focus to the title. */
+  headingRef?: Ref<HTMLHeadingElement>;
+  children: ReactNode;
+}
 
 /** A single message in the middle of the page, for when there is nothing else to show. */
-export function Screen({ title, children }: { title: ReactNode; children: ReactNode }) {
+export function Screen({ title, headingRef, children }: ScreenProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold outline-none">
+        {title}
+      </h1>
       {children}
     </main>
   );

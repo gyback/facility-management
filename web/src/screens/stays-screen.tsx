@@ -53,6 +53,13 @@ export function StaysScreen() {
             </Link>
           </Button>
         </div>
+        <Link
+          to="/facilities/$facilityId/members"
+          params={{ facilityId }}
+          className="self-start text-sm underline underline-offset-4"
+        >
+          <FormattedMessage id="stays.members" />
+        </Link>
       </div>
       <StayRangeForm range={range} error={error} onChange={(search) => void navigate({ search })} />
       {/* As long as the refused range, the ones before and after it would be refused too. */}
