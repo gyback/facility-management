@@ -146,9 +146,10 @@ The `deploy-staging` job in
 self-hosted runner labelled `homelab`, when the repository variable
 `STAGING_ENABLED` is `true`. Each run checks out the repository, links the
 stack's environment file as `.env`, pulls the images, runs `migrate`, and
-updates the stack with `docker compose up -d`. `API_IMAGE` and
-`WEB_IMAGE` are set to the digests that the `build` and `build-web` jobs just
-pushed, and take precedence over any value in the file.
+updates the stack with `docker compose up -d --wait`, which fails the job if a
+container doesn't start. `API_IMAGE` and `WEB_IMAGE` are set to the digests
+that the `build` and `build-web` jobs just pushed, and take precedence over any
+value in the file.
 
 One-time setup on the runner host:
 

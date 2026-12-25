@@ -384,7 +384,9 @@ jobs:
         run: docker compose run --rm migrate
 
       - name: Update staging stack
-        run: docker compose up -d --remove-orphans
+        # Fails if a container doesn't start, such as web with a malformed setting. The api service has
+        # no health check, so it only has to be running.
+        run: docker compose up -d --remove-orphans --wait --wait-timeout 180
 
   deploy-production:
     name: Deploy to production (Azure)
