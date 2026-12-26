@@ -5,3 +5,11 @@ riderModule.iml
 /_ReSharper.Caches/
 # Docker Compose variables and secrets (see .env.example)
 .env
+# Terraform: downloaded providers, local state, plans and variable values (see infra/bootstrap/README.md)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+crash.log
