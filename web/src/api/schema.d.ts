@@ -560,7 +560,7 @@ export interface components {
             detail?: string;
             instance?: string;
             /** @enum {string} */
-            code: "comment-deleted" | "comment-thread-deleted" | "conflict" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered";
+            code: "comment-deleted" | "comment-thread-deleted" | "conflict" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "invitation-used" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered";
             traceId: string;
         };
         OtherValidationError: {
@@ -588,7 +588,7 @@ export interface components {
         /** @description An RFC 9457 problem. Switch on code; never show title, detail or message to users. */
         Problem: components["schemas"]["ValidationFailedProblem"] | components["schemas"]["ExclusiveStayOverlapsProblem"] | components["schemas"]["AlreadyFacilityMemberProblem"] | components["schemas"]["OtherProblem"];
         /** @enum {string} */
-        ProblemCode: "already-facility-member" | "comment-deleted" | "comment-thread-deleted" | "conflict" | "exclusive-stay-overlaps" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered" | "validation-failed";
+        ProblemCode: "already-facility-member" | "comment-deleted" | "comment-thread-deleted" | "conflict" | "exclusive-stay-overlaps" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "invitation-used" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered" | "validation-failed";
         RenameFacilityRequest: {
             name: string;
         };

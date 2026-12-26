@@ -120,12 +120,10 @@ test("accept an invitation, create, change and delete a stay over capacity, and 
   await expect(guest.getByRole("heading", { name: "Open your invitation link" })).toBeVisible();
   await guest.goto(invitationLink);
   await guest.getByRole("button", { name: "Accept invitation" }).click();
-  await expect(
-    guest.getByRole("heading", { name: "This invitation no longer works" }),
-  ).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "You’re already a member" })).toBeVisible();
   await expectAccessible(guest);
 
-  await guest.getByRole("link", { name: "Go to the start page" }).click();
+  await guest.getByRole("link", { name: "Go to the place" }).click();
   await guest.getByRole("link", { name: "Members" }).click();
   await expect(guest.getByText("Bjorn (you)")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Change role of Astrid" })).toBeHidden();

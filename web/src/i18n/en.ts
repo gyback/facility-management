@@ -137,16 +137,17 @@ export const en = {
   "accept-invitation.missing.title": "Open your invitation link",
   "accept-invitation.missing.description":
     "There’s no invitation here. Open the whole link that you were sent, or ask for a new one.",
-  // The API also answers this for an invitation that has been accepted (#122).
-  "accept-invitation.invitation-expired.title": "This invitation no longer works",
-  "accept-invitation.invitation-expired.description":
-    "It has expired or has already been used. If you used it yourself, you’ll find the place on the start page. Otherwise, ask for a new one.",
+  "accept-invitation.invitation-expired.title": "This invitation has expired",
+  "accept-invitation.invitation-expired.description": "Nobody used it in time. Ask for a new one.",
+  "accept-invitation.invitation-used.title": "This invitation has already been used",
+  "accept-invitation.invitation-used.description":
+    "Each invitation works for one person only. Ask for one of your own.",
   "accept-invitation.not-found.title": "We don’t know this invitation",
   "accept-invitation.not-found.description":
     "It may have been withdrawn, or part of the link is missing. Open the whole link again, or ask for a new one.",
   "accept-invitation.already-facility-member.title": "You’re already a member",
   "accept-invitation.already-facility-member.description":
-    "You don’t need this invitation. It hasn’t been used, so it still works for someone else.",
+    "You don’t need this invitation to open the place.",
 
   "members.title": "Members of {facility}",
   "members.title-without-facility": "Members",
@@ -228,6 +229,7 @@ export const en = {
   "problems.idempotency-key-reused": "This was already saved with other details. Reload the page.",
   "problems.internal-error": "Something went wrong on our side. Please try again.",
   "problems.invitation-expired": "This invitation has expired. Ask for a new one.",
+  "problems.invitation-used": "This invitation has already been used. Ask for a new one.",
   "problems.last-facility-administrator":
     "A place needs at least one administrator. Make someone else an administrator first.",
   "problems.malformed-request": "The service didn’t understand this. Reload and try again.",

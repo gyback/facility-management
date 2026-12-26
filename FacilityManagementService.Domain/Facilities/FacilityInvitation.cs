@@ -126,11 +126,15 @@ public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
     /// <see cref="GrantsFacilityCreation"/>, also grants <paramref name="user"/>
     /// <see cref="User.CanCreateFacilities"/>.
     /// </summary>
-    /// <exception cref="InvitationExpiredException">
-    /// The invitation has already been accepted or has expired as of <paramref name="now"/>.
-    /// </exception>
     /// <exception cref="AlreadyFacilityMemberException">
-    /// <paramref name="user"/> is already a member of <paramref name="facility"/>.
+    /// <paramref name="user"/> is already a member of <paramref name="facility"/>, whether the
+    /// invitation is pending or was accepted, by them or by someone else.
+    /// </exception>
+    /// <exception cref="InvitationUsedException">
+    /// The invitation has already been accepted, and <paramref name="user"/> is not a member.
+    /// </exception>
+    /// <exception cref="InvitationExpiredException">
+    /// Nobody accepted the invitation before it expired, as of <paramref name="now"/>.
     /// </exception>
     public void Accept(Facility facility, User user, DateTimeOffset now)
     {
@@ -140,6 +144,14 @@ public sealed class FacilityInvitation : AggregateRoot<FacilityInvitationId>
         if (facility.Id != FacilityId)
         {
             throw new ArgumentException("The facility does not match the invitation.", nameof(facility));
+        }
+
+        if (AcceptedAt is not null)
+        {
+            // Whoever used the link may open it again, e.g. because the first answer was lost.
+            throw facility.IsMember(user.Id)
+                ? new AlreadyFacilityMemberException(facility.Id)
+                : new InvitationUsedException();
         }
 
         if (!IsPending(now))

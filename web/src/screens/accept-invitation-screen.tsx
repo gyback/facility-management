@@ -27,6 +27,7 @@ type Accept = components["schemas"]["AcceptInvitationRequest"];
 /** The answers after which trying the same invitation again is no use. */
 const rejections = [
   "invitation-expired",
+  "invitation-used",
   "not-found",
   "already-facility-member",
 ] as const satisfies ProblemCode[];

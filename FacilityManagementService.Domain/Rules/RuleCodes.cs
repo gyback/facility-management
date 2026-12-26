@@ -14,6 +14,7 @@ public static class RuleCodes
     public const string CommentThreadDeleted = "comment-thread-deleted";
     public const string ExclusiveStayOverlaps = "exclusive-stay-overlaps";
     public const string InvitationExpired = "invitation-expired";
+    public const string InvitationUsed = "invitation-used";
     public const string LastFacilityAdministrator = "last-facility-administrator";
     public const string StayDeleted = "stay-deleted";
 

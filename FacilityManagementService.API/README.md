@@ -418,7 +418,9 @@ again.
 
 #### already-facility-member
 
-`409`. The caller is already a member of the facility. `facilityId`: that
+`409`. The caller is already a member of the facility. Also the answer to a
+member who opens an invitation that was already used, such as the one they
+joined with. `facilityId`: that
 facility, when the server's own check found the membership. When a concurrent
 request added the caller first, the database's member key rejects the change and
 the problem has the same code without `facilityId`; reload the list of facilities.
@@ -443,8 +445,15 @@ code without `nights`; reload the calendar to see the stays.
 
 #### invitation-expired
 
-`409`. The facility invitation has expired. Ask a facility administrator for a
-new invitation.
+`409`. The facility invitation expired before anyone used it. Ask a facility
+administrator for a new invitation.
+
+#### invitation-used
+
+`409`. The facility invitation has already been used, and the caller is not a
+member of the facility. Ask a facility administrator for a new invitation. A
+caller who is a member gets [already-facility-member](#already-facility-member)
+instead.
 
 #### last-facility-administrator
 
