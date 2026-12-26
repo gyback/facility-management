@@ -65,18 +65,51 @@ public sealed class FacilityInvitationTests
     }
 
     [Fact]
-    public void An_already_accepted_invitation_cannot_be_accepted_again()
+    public void A_used_invitation_cannot_be_accepted_by_someone_else()
     {
         var (creator, facility) = CreateFacility();
         var (invitation, _) = facility.CreateInvitation(creator.Id, FacilityRole.Member, Now);
         invitation.Accept(facility, RegisterInvitee(), Now.AddMinutes(5));
 
         var secondInvitee = RegisterInvitee();
-        var exception = Assert.Throws<InvitationExpiredException>(() =>
+        var exception = Assert.Throws<InvitationUsedException>(() =>
             invitation.Accept(facility, secondInvitee, Now.AddMinutes(10)));
 
-        Assert.Equal(RuleCodes.InvitationExpired, exception.Code);
+        Assert.Equal(RuleCodes.InvitationUsed, exception.Code);
         Assert.False(facility.IsMember(secondInvitee.Id));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(30)]
+    public void Accepting_again_tells_whoever_used_the_invitation_that_they_are_a_member_even_after_it_expired(
+        int daysLater)
+    {
+        var (creator, facility) = CreateFacility();
+        var (invitation, _) = facility.CreateInvitation(creator.Id, FacilityRole.Member, Now);
+        var invitee = RegisterInvitee();
+        invitation.Accept(facility, invitee, Now);
+
+        var exception = Assert.Throws<AlreadyFacilityMemberException>(() =>
+            invitation.Accept(facility, invitee, Now.AddDays(daysLater)));
+
+        Assert.Equal(facility.Id, exception.FacilityId);
+        Assert.Equal(Now, invitation.AcceptedAt);
+    }
+
+    [Fact]
+    public void A_removed_member_cannot_rejoin_with_the_invitation_they_used()
+    {
+        var (creator, facility) = CreateFacility();
+        var (invitation, _) = facility.CreateInvitation(creator.Id, FacilityRole.Member, Now);
+        var invitee = RegisterInvitee();
+        invitation.Accept(facility, invitee, Now);
+        facility.RemoveMember(creator.Id, invitee.Id);
+
+        Assert.Throws<InvitationUsedException>(() =>
+            invitation.Accept(facility, invitee, Now.AddDays(1)));
+
+        Assert.False(facility.IsMember(invitee.Id));
     }
 
     [Fact]

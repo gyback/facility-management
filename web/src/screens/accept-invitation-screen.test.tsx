@@ -173,7 +173,8 @@ describe("AcceptInvitationScreen", () => {
   });
 
   it.each<[number, ProblemCode, string]>([
-    [409, "invitation-expired", "This invitation no longer works"],
+    [409, "invitation-expired", "This invitation has expired"],
+    [409, "invitation-used", "This invitation has already been used"],
     [404, "not-found", "We don’t know this invitation"],
     [409, "already-facility-member", "You’re already a member"],
   ])("explains %i %s and forgets the token", async (status, code, title) => {
