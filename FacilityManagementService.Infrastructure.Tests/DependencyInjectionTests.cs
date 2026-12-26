@@ -61,6 +61,26 @@ public sealed class DependencyInjectionTests
     }
 
     [Fact]
+    public void The_context_connects_with_the_configured_managed_identity()
+    {
+        const string clientId = "6f0c2a35-52f5-4a3e-9f0e-0d9b1a7c4e21";
+        var settings = new Dictionary<string, string?>(ValidSettings)
+        {
+            ["Database:Authentication"] = "ManagedIdentity",
+            ["Database:ClientId"] = clientId,
+        };
+        settings.Remove("Database:User");
+        settings.Remove("Database:Password");
+        using var provider = BuildProvider(settings);
+        using var scope = provider.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var connection = new SqlConnectionStringBuilder(context.Database.GetConnectionString());
+        Assert.Equal(SqlAuthenticationMethod.ActiveDirectoryManagedIdentity, connection.Authentication);
+        Assert.Equal(clientId, connection.UserID);
+    }
+
+    [Fact]
     public void The_context_retries_transient_failures()
     {
         using var provider = BuildProvider(ValidSettings);

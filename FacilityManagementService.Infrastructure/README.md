@@ -82,8 +82,10 @@ sign in is chosen by `Authentication` (ADR-0007, constraint 5).
 | Key | Value |
 |---|---|
 | `Database:ConnectionString` | Server, database and transport settings, e.g. `Server=127.0.0.1,1433;Database=FacilityManagement;Encrypt=True;TrustServerCertificate=True`. Must not contain credentials. |
-| `Database:Authentication` | `Password` (homelab, local development). Managed identity for Azure is [#15](https://github.com/gyback/facility-management/issues/15). |
+| `Database:Authentication` | `Password` (homelab, local development) or `ManagedIdentity` (Azure). |
 | `Database:User`, `Database:Password` | The SQL login, for `Password`. |
+| `Database:ClientId` | The client id of the user-assigned identity to sign in as, for `ManagedIdentity`. |
+| `Database:ApiUser:Name`, `Database:ApiUser:ClientId` | The API's managed identity, for `migrate` on Azure only, which signs in as another identity. |
 | `CommandResults:CurrentKeyId` | The id of the key that encrypts new stored command results, e.g. `2026-12`. |
 | `CommandResults:Keys:{id}` | A key: 32 random bytes, base64-encoded (`openssl rand -base64 32`). A secret: from Key Vault on Azure, the `.env` file on the homelab (`CommandResults__Keys__2026-12=...`). To rotate, add a new key and make it current; remove the old one after 24 hours. |
 
@@ -112,6 +114,11 @@ Creating migrations needs no database. They are applied by the API image's
 `IDatabaseMigrator`: it creates the database if needed and applies every
 pending migration with EF Core's `MigrateAsync`, never `EnsureCreated`. The
 API never migrates on startup.
+
+With `Database:ApiUser` set, `migrate` then creates a database user for the
+API's managed identity, if it is missing, and lets it read and write data but
+not change the schema. This is not a migration, because only Azure SQL has such
+users.
 
 ## Tests
 

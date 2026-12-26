@@ -1,8 +1,6 @@
 locals {
   web_origin = "https://${azurerm_static_web_app.web.default_host_name}"
 
-  # Database__Authentication is missing on purpose: managed identity is #15, and until then the API
-  # image can't start here.
   api_settings = {
     ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
     Authentication__Authority           = var.oidc_authority
@@ -11,6 +9,8 @@ locals {
     Authentication__SubjectClaim        = "oid"
     CommandResults__CurrentKeyId        = local.current_command_result_key_id
     Cors__AllowedOrigins__0             = local.web_origin
+    Database__Authentication            = "ManagedIdentity"
+    Database__ClientId                  = azurerm_user_assigned_identity.api.client_id
     Database__ConnectionString          = "Server=tcp:${azurerm_mssql_server.main.fully_qualified_domain_name},1433;Database=${azapi_resource.database.name};Encrypt=True"
     Frontend__BaseUrl                   = local.web_origin
   }

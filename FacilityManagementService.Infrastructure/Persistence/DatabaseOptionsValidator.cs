@@ -61,10 +61,30 @@ internal sealed class DatabaseOptionsValidator : IValidateOptions<DatabaseOption
                 }
 
                 break;
+            case DatabaseAuthentication.ManagedIdentity:
+                if (options.ClientId is null)
+                {
+                    failures.Add($"{section}:ClientId is required for ManagedIdentity authentication.");
+                }
+
+                break;
             default:
-                // A number the binder accepts but no member is defined for, e.g. "1".
+                // A number the binder accepts but no member is defined for, e.g. "2".
                 failures.Add($"{section}:Authentication '{options.Authentication}' is not supported; one of: {supported}.");
                 break;
+        }
+
+        if (options.ApiUser is { } apiUser)
+        {
+            if (string.IsNullOrWhiteSpace(apiUser.Name))
+            {
+                failures.Add($"{section}:ApiUser:Name is required when {section}:ApiUser is set.");
+            }
+
+            if (apiUser.ClientId is null)
+            {
+                failures.Add($"{section}:ApiUser:ClientId is required when {section}:ApiUser is set.");
+            }
         }
 
         return failures.Count > 0 ? ValidateOptionsResult.Fail(failures) : ValidateOptionsResult.Success;

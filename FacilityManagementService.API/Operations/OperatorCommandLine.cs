@@ -29,7 +29,8 @@ internal static class OperatorCommandLine
 
         Commands:
           migrate
-              Create the database if needed and apply every pending migration.
+              Create the database if needed and apply every pending migration. Then give the
+              API's managed identity access to it, if Database:ApiUser is set.
               Run it before each deployment; the API never migrates on startup.
 
           bootstrap --facility-name <name> --capacity <people>
