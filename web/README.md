@@ -113,6 +113,7 @@ CI runs the tests on the images it built, and deploys only if they pass.
 | `e2e/` | The end-to-end tests, and the stack they run against. |
 | `src/api/` | The API client, queries and `useCommand`. |
 | `src/auth/` | Sign-in, token renewal, the token of an invitation link, and the gates in front of the screens. |
+| `src/comments/` | The comment thread, the same for everything that has one, and where the comments on a stay are in the API. |
 | `src/components/` | Shared components. `ui/` holds the ones copied from shadcn/ui. |
 | `src/config/` | Reading `config.json`. |
 | `src/forms/` | Form fields, the fields of a stay, the choice of a role, the checks on dates, and putting the API's validation errors on fields. |

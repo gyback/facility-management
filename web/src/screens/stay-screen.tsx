@@ -2,6 +2,8 @@ import { useApi } from "@/api/api-context";
 import { ApiError } from "@/api/api-error";
 import type { Warning } from "@/api/client";
 import { currentUserQuery, facilitiesQuery, stayQuery } from "@/api/queries";
+import { CommentThread } from "@/comments/comment-thread";
+import { stayComments } from "@/comments/stay-comments";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
 import { usePageTitle } from "@/components/use-page-title";
@@ -46,7 +48,8 @@ export function StayScreen() {
   if (!stay) return <Loading />;
 
   const isDeleted = stay.deletedAt !== null;
-  const canDelete = !isDeleted && (isOwner || facility?.role === "administrator");
+  const isAdministrator = facility?.role === "administrator";
+  const canDelete = !isDeleted && (isOwner || isAdministrator);
   const changeButton = (change: StayChange) =>
     isOwner &&
     !isDeleted && (
@@ -129,6 +132,11 @@ export function StayScreen() {
           <DeleteStay stay={stay} focusAfterwards={heading} />
         </div>
       )}
+      <CommentThread
+        source={stayComments(stayId)}
+        isModerator={isAdministrator}
+        readOnly={isDeleted}
+      />
     </div>
   );
 }

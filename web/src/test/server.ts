@@ -72,6 +72,7 @@ export const server = setupServer(
     HttpResponse.json(facility(astrid, bjorn)),
   ),
   http.get(`${apiBaseUrl}/facilities/:facilityId/stays`, () => HttpResponse.json(calendar(stay))),
+  http.get(`${apiBaseUrl}/stays/:stayId/comments`, () => HttpResponse.json([])),
 );
 
 /** The fields that only some problems have. */

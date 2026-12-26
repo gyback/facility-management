@@ -87,8 +87,7 @@ describe("StayScreen", () => {
     expect(detail("Status")).toHaveTextContent("Confirmed");
     expect(detail("Sharing the place")).toHaveTextContent("Others can stay on the same nights");
     expect(detail("Note")).toHaveTextContent("Bringing the dog");
-    const main = within(screen.getByRole("main"));
-    expect(main.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Change|Delete)/ })).not.toBeInTheDocument();
     await expectAccessible(document.body);
 
     await userEvent.click(screen.getByRole("link", { name: "Back to the stays" }));
@@ -223,7 +222,8 @@ describe("StayScreen", () => {
     serve(ownStay);
     await renderApp({ path });
     await click("Change status");
-    const status = within(screen.getByRole("main", { hidden: true })).getByRole("status");
+    // The first is the stay's, the second the comments'.
+    const [status] = within(screen.getByRole("main", { hidden: true })).getAllByRole("status");
     expect(status).toBeEmptyDOMElement();
     await save();
 

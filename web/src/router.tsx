@@ -1,6 +1,8 @@
 import type { ApiClient } from "@/api/client";
 import { facilitiesQuery, facilityQuery, stayQuery, staysQuery } from "@/api/queries";
 import { invitationPath } from "@/auth/invitation-token";
+import { commentsQuery } from "@/comments/comment-source";
+import { stayComments } from "@/comments/stay-comments";
 import { AcceptInvitationScreen } from "@/screens/accept-invitation-screen";
 import { AppLayout } from "@/screens/app-layout";
 import { CrashScreen } from "@/screens/crash-screen";
@@ -103,6 +105,7 @@ const stayRoute = createRoute({
   loader: ({ context: { api, queryClient }, params: { stayId } }) => {
     queryClient.query(facilitiesQuery(api)).catch(() => undefined);
     queryClient.query(stayQuery(api, stayId)).catch(() => undefined);
+    queryClient.query(commentsQuery(api, stayComments(stayId))).catch(() => undefined);
   },
   component: StayScreen,
 });
