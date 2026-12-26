@@ -228,6 +228,17 @@ export const en = {
   "revoke-invitation.description": "Its link stops working. You can’t undo this.",
   "revoke-invitation.done": "The invitation has been revoked.",
 
+  "help.title": "Help",
+  "help.back": "Go to your places",
+  "help.waking-up.title": "Why does it sometimes take a while to open?",
+  "help.waking-up.reason":
+    "The service goes to sleep when nobody is using it, because that keeps it free to run. The first person to open it after a quiet spell, often the first one that day, has to wait while it wakes up.",
+  "help.waking-up.message": "You’ll then see this message:",
+  "help.waking-up.advice":
+    "Nothing is wrong, and you don’t need to do anything. Keep the page open, and it carries on by itself. After that, it’s quick for everyone until the next quiet spell.",
+  "help.waking-up.failed":
+    "If you see an error instead, wait a minute and try again. If that doesn’t help, tell the person who runs the service.",
+
   "not-found.title": "Page not found",
   "not-found.description": "The link may be old or mistyped.",
   "not-found.action": "Go to the start page",
