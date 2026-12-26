@@ -396,6 +396,25 @@ describe("CommentThread", () => {
     expect(screen.queryByText(/First line/)).not.toBeInTheDocument();
   });
 
+  it("shows the placeholder before the thread is loaded again", async () => {
+    const state = serve([{ ...ownComment, editedAt: "2027-02-03T10:00:00Z" }]);
+    state.versions = [{ body: "Old", writtenAt: "2027-02-01T10:00:00Z" }];
+    await renderApp({ path });
+    await click(/^Versions of/);
+    await screen.findByText("Old");
+    await click(deleteButton("Astrid"));
+    server.use(
+      http.get(commentsUrl, () => delay("infinite")),
+      http.get(`${commentsUrl}/:id/versions`, () => problem(409, "comment-deleted")),
+    );
+    await userEvent.click(inDialog().getByRole("button", { name: "Delete comment" }));
+
+    await screen.findByText("The comment is deleted.");
+    expect(await screen.findByText("Comment deleted")).toBeInTheDocument();
+    expect(screen.queryByText("We bring the boat")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("moves the focus to the comment when it was deleted while its dialog was open", async () => {
     const state = serve([ownComment]);
     await renderApp({ path });

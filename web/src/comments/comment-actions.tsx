@@ -14,6 +14,8 @@ import { useRefreshThread } from "./use-refresh-thread";
 interface CommentActionProps {
   source: CommentSource;
   comment: Comment;
+  /** Whether the user wrote the comment. */
+  isAuthor: boolean;
   /** Tells the comment apart from the others, for the button's label. */
   names: { name: string; date: string };
   open: boolean;
@@ -103,6 +105,7 @@ export function EditComment({
 export function DeleteComment({
   source,
   comment: { id },
+  isAuthor,
   names,
   open,
   onOpenChange,
@@ -110,6 +113,8 @@ export function DeleteComment({
   onDone,
 }: CommentActionProps) {
   const intl = useIntl();
+  const api = useApi();
+  const queryClient = useQueryClient();
   const refresh = useRefreshThread(source);
 
   const deleteComment = useCommand({
@@ -136,6 +141,21 @@ export function DeleteComment({
       onAction={() => {
         deleteComment.run(undefined, {
           onSuccess: () => {
+            // The thread is being loaded again. Until then the text would still be on the screen,
+            // and its versions, if they are open, would say that they can't be loaded.
+            queryClient.setQueryData(commentsQuery(api, source).queryKey, (old) =>
+              old?.map((comment) =>
+                comment.id === id && !comment.isDeleted
+                  ? {
+                      ...comment,
+                      body: null,
+                      editedAt: null,
+                      isDeleted: true,
+                      removedByModerator: !isAuthor,
+                    }
+                  : comment,
+              ),
+            );
             onOpenChange(false);
             onDone(intl.formatMessage({ id: "delete-comment.done" }));
           },

@@ -14,13 +14,21 @@ const dateAndTime = { dateStyle: "medium", timeStyle: "short" } as const;
 interface CommentItemProps {
   source: CommentSource;
   comment: Comment;
+  isAuthor: boolean;
   canEdit: boolean;
   canDelete: boolean;
   onDone: (notice: string) => void;
 }
 
 /** One comment, or the placeholder that is left of it once it is deleted (ADR-0016). */
-export function CommentItem({ source, comment, canEdit, canDelete, onDone }: CommentItemProps) {
+export function CommentItem({
+  source,
+  comment,
+  isAuthor,
+  canEdit,
+  canDelete,
+  onDone,
+}: CommentItemProps) {
   const intl = useIntl();
   const item = useRef<HTMLLIElement>(null);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
@@ -34,6 +42,7 @@ export function CommentItem({ source, comment, canEdit, canDelete, onDone }: Com
   const actionProps = (action: "edit" | "delete") => ({
     source,
     comment,
+    isAuthor,
     names,
     open: dialog === action,
     onOpenChange: (open: boolean) => {

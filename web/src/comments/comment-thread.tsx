@@ -67,6 +67,7 @@ export function CommentThread({ source, isModerator, readOnly }: CommentThreadPr
                     key={comment.id}
                     source={source}
                     comment={comment}
+                    isAuthor={isAuthor}
                     canEdit={!readOnly && isAuthor}
                     canDelete={!readOnly && (isAuthor || isModerator)}
                     onDone={showNotice}
