@@ -77,7 +77,8 @@ export const server = setupServer(
 /** The fields that only some problems have. */
 type OwnFields = Partial<
   Pick<Schemas["ValidationFailedProblem"], "errors"> &
-    Pick<Schemas["ExclusiveStayOverlapsProblem"], "nights">
+    Pick<Schemas["ExclusiveStayOverlapsProblem"], "nights"> &
+    Pick<Schemas["AlreadyFacilityMemberProblem"], "facilityId">
 >;
 
 export function problem(status: number, code: ProblemCode, ownFields: OwnFields = {}) {

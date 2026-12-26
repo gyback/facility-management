@@ -132,6 +132,7 @@ export const en = {
   "accept-invitation.display-name": "Your name, as the others will see it",
   "accept-invitation.display-name.hint": "Optional. If you leave it empty, we’ll use {name}.",
   "accept-invitation.action": "Accept invitation",
+  "accept-invitation.open-place": "Go to the place",
   "accept-invitation.open-places": "Go to your places",
   "accept-invitation.missing.title": "Open your invitation link",
   "accept-invitation.missing.description":

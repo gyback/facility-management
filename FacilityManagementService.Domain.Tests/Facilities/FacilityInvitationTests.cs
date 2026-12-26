@@ -89,6 +89,7 @@ public sealed class FacilityInvitationTests
             invitation.Accept(facility, creator, Now.AddMinutes(5)));
 
         Assert.Equal(RuleCodes.AlreadyFacilityMember, exception.Code);
+        Assert.Equal(facility.Id, exception.FacilityId);
         Assert.Equal(FacilityRole.Administrator, facility.FindRole(creator.Id));
         Assert.Null(invitation.AcceptedAt);
         Assert.True(invitation.IsPending(Now.AddMinutes(5)));

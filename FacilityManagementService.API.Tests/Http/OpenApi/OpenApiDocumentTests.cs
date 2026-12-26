@@ -5,6 +5,7 @@ using FacilityManagementService.API.Http.Problems;
 using FacilityManagementService.API.Http.Responses;
 using FacilityManagementService.Application.Validation;
 using FacilityManagementService.Domain.Bookings;
+using FacilityManagementService.Domain.Facilities;
 using FacilityManagementService.Domain.Rules;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -152,12 +153,25 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
     }
 
     [Fact]
+    public void An_existing_membership_declares_the_facility_as_optional()
+    {
+        var exception = new AlreadyFacilityMemberException(FacilityId.New());
+        var problem = ProblemSchemaOf(exception.Code);
+
+        // Optional, because the problem has none when the database's unique key found the membership.
+        var name = Assert.Single(exception.Parameters.Keys);
+        Assert.Equal("uuid", problem.GetProperty("properties").GetProperty(name).GetProperty("format").GetString());
+        Assert.DoesNotContain(name, Required(problem));
+    }
+
+    [Fact]
     public void Fields_of_one_code_are_not_declared_for_the_others()
     {
         var properties = ProblemSchemaOf(ProblemCodes.NotFound).GetProperty("properties");
 
         Assert.False(properties.TryGetProperty("errors", out _));
         Assert.False(properties.TryGetProperty("nights", out _));
+        Assert.False(properties.TryGetProperty("facilityId", out _));
     }
 
     [Fact]

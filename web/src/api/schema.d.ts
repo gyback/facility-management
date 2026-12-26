@@ -356,6 +356,22 @@ export interface components {
             role: components["schemas"]["FacilityRole"];
             warnings: components["schemas"]["WarningResponse"][];
         };
+        AlreadyFacilityMemberProblem: {
+            type: string;
+            title: string;
+            /** Format: int32 */
+            status: number;
+            detail?: string;
+            instance?: string;
+            /** @enum {string} */
+            code: "already-facility-member";
+            traceId: string;
+            /**
+             * Format: uuid
+             * @description The facility the caller already belongs to. Missing when the database's unique key found the membership.
+             */
+            facilityId?: string;
+        };
         CommandResponse: {
             warnings: components["schemas"]["WarningResponse"][];
         };
@@ -544,7 +560,7 @@ export interface components {
             detail?: string;
             instance?: string;
             /** @enum {string} */
-            code: "already-facility-member" | "comment-deleted" | "comment-thread-deleted" | "conflict" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered";
+            code: "comment-deleted" | "comment-thread-deleted" | "conflict" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered";
             traceId: string;
         };
         OtherValidationError: {
@@ -570,7 +586,7 @@ export interface components {
             body: string;
         };
         /** @description An RFC 9457 problem. Switch on code; never show title, detail or message to users. */
-        Problem: components["schemas"]["ValidationFailedProblem"] | components["schemas"]["ExclusiveStayOverlapsProblem"] | components["schemas"]["OtherProblem"];
+        Problem: components["schemas"]["ValidationFailedProblem"] | components["schemas"]["ExclusiveStayOverlapsProblem"] | components["schemas"]["AlreadyFacilityMemberProblem"] | components["schemas"]["OtherProblem"];
         /** @enum {string} */
         ProblemCode: "already-facility-member" | "comment-deleted" | "comment-thread-deleted" | "conflict" | "exclusive-stay-overlaps" | "forbidden" | "idempotency-key-in-use" | "idempotency-key-invalid" | "idempotency-key-missing" | "idempotency-key-reused" | "internal-error" | "invitation-expired" | "last-facility-administrator" | "malformed-request" | "method-not-allowed" | "not-found" | "stay-deleted" | "unauthenticated" | "user-not-registered" | "validation-failed";
         RenameFacilityRequest: {
