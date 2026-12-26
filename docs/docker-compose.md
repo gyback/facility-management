@@ -74,7 +74,39 @@ has nothing that terminates it yet.
 
 ## Local development
 
-To run the API from the IDE, start only the database and the mock:
+### First run
+
+1. Copy `.env.example` to `.env` and fill in the password and the key
+   ([Configuration](#configuration)). If another SQL Server already uses port
+   `1433`, also set `DB_PORT`, for example `DB_PORT=1434`.
+2. Pull the images and start the stack. Compose doesn't check for newer
+   `latest` images by itself, so pull again to update it later:
+
+   ```shell
+   docker compose pull
+   docker compose up -d
+   ```
+
+3. Create the first facility:
+
+   ```shell
+   docker compose run --rm migrate bootstrap --facility-name "Lake Cabin" --capacity 12
+   ```
+
+4. Open the invitation link it prints, sign in with any user name and accept
+   the invitation. You are now the facility's administrator. Use the same user
+   name the next time you sign in.
+5. To add other users, create an invitation on the members screen and open its
+   link in a private window, signed in with another user name.
+
+After that, open `http://localhost:5173`.
+
+`docker compose down` stops the stack and keeps the data;
+`docker compose down -v` also deletes the database, so start again from step 2.
+
+### Running the API from the IDE
+
+Start only the database and the mock:
 
 ```shell
 docker compose up -d db oidc
@@ -84,18 +116,38 @@ docker compose up -d db oidc
 `http://localhost:8080/default`. Set the same `sa` password in user secrets
 (see the [Infrastructure README](../FacilityManagementService.Infrastructure/README.md#configuration)).
 
-To run the whole stack, including the API and web images:
+Override the connection string there too if you changed `DB_PORT`, or if
+connecting to `localhost` times out. The database is published on `127.0.0.1`
+only, and on some machines `localhost` does not reach it:
 
 ```shell
-docker compose up -d
+dotnet user-secrets set Database:ConnectionString "Server=127.0.0.1,1434;Database=FacilityManagement;Encrypt=True;TrustServerCertificate=True" --project FacilityManagementService.API
 ```
 
-Then open `http://localhost:5173`. The `web` service uses the same port as
-`pnpm dev`, because that is the origin the API allows. To use the development
-server against the rest of the stack, stop the service first:
+The API never migrates on startup, so create or update the database before
+starting it, and again whenever there are new migrations:
+
+```shell
+dotnet run --project FacilityManagementService.API -- migrate
+```
+
+On a new database, run `bootstrap` the same way. Its link needs the frontend's
+development server (`pnpm dev`, see the [web README](../web/README.md#running-it)).
+
+The API run from the IDE expects tokens issued by `localhost:8080`; the API in
+Compose expects tokens issued by `oidc.localhost:8080` (Windows doesn't
+resolve `*.localhost` names for .NET, so the IDE can't use the same name). Sign in
+through the address that matches the API you're calling. A token issued
+under the other address gets `401 unauthenticated`.
+
+### Running your working copy in the stack
+
+The `web` service uses the same port as `pnpm dev`, because that is the origin
+the API allows. To use the development server against the rest of the stack, stop
+the service first:
 `docker compose stop web`.
 
-To run your working copy, build the image and point `API_IMAGE` at it:
+To run your own build of the API, build the image and point `API_IMAGE` at it:
 
 ```shell
 docker build -f FacilityManagementService.API/Dockerfile -t facility-management-api:dev .
@@ -110,24 +162,15 @@ docker build -t facility-management-web:dev web
 WEB_IMAGE=facility-management-web:dev docker compose up -d
 ```
 
-The API run from the IDE expects tokens issued by `localhost:8080`; the API in
-Compose expects tokens issued by `oidc.localhost:8080` (Windows doesn't
-resolve `*.localhost` names for .NET, so the IDE can't use the same name). Sign in
-through the address that matches the API you're calling. A token issued
-under the other address gets `401 unauthenticated`.
+### Operator commands
 
-Operator commands run in a one-off container from the `migrate` service,
+[Operator commands](../FacilityManagementService.API/README.md#operator-commands),
+such as `bootstrap`, run in a one-off container from the `migrate` service,
 which already has the database and frontend settings:
 
 ```shell
-docker compose run --rm migrate bootstrap --facility-name "Lake Cabin" --capacity 12
+docker compose run --rm migrate help
 ```
-
-`bootstrap` prints an invitation link to the web frontend. Open it, sign in and
-accept the invitation to become the facility's first administrator.
-
-`docker compose down` stops the stack and keeps the data;
-`docker compose down -v` also deletes the database.
 
 ## Staging on the homelab
 
