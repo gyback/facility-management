@@ -113,6 +113,38 @@ export const en = {
   "delete-stay.description":
     "It disappears from the calendar, together with its comments. You can’t undo this.",
 
+  "comments.title": "Comments",
+  "comments.empty": "Nobody has written a comment yet.",
+  "comments.deleted": "Comment deleted",
+  "comments.removed": "Comment removed by an administrator",
+  // The dates are already formatted.
+  "comments.edited": "Edited {date}",
+  "comments.versions": "Versions",
+  "comments.versions-label": "Versions of {name}’s comment from {date}",
+  "comments.current-version": "Current version, written {date}",
+  "comments.earlier-version": "Earlier version, written {date}",
+
+  "post-comment.body": "Write a comment",
+  "post-comment.action": "Post comment",
+  "post-comment.done": "Your comment is posted.",
+
+  "edit-comment.open": "Edit",
+  "edit-comment.open-label": "Edit your comment from {date}",
+  "edit-comment.title": "Edit your comment",
+  "edit-comment.description":
+    "Everyone who can see the comment can still read its earlier versions.",
+  "edit-comment.body": "Comment",
+  "edit-comment.action": "Save",
+  "edit-comment.done": "Your comment is changed.",
+
+  "delete-comment.open": "Delete",
+  "delete-comment.open-label": "Delete {name}’s comment from {date}",
+  "delete-comment.title": "Delete this comment?",
+  "delete-comment.description":
+    "The others will see that there was a comment, but not what it said. Administrators can still read it, with its earlier versions. You can’t undo this.",
+  "delete-comment.action": "Delete comment",
+  "delete-comment.done": "The comment is deleted.",
+
   "stay-saved.title": "Your stay is saved",
   "stay-saved.action": "See the stays",
 

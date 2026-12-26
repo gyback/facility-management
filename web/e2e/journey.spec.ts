@@ -23,7 +23,7 @@ function collectPolicyViolations(page: Page): string[] {
   return violations;
 }
 
-test("accept an invitation, create, change and delete a stay over capacity, and invite someone", async ({
+test("accept an invitation, create, change, discuss and delete a stay over capacity, and invite someone", async ({
   page,
   browser,
 }) => {
@@ -88,6 +88,33 @@ test("accept an invitation, create, change and delete a stay over capacity, and 
     page.getByText("3 nights have more people than the 2 the place sleeps."),
   ).toBeVisible();
   await expect(page.getByText("5 people", { exact: true })).toBeVisible();
+  await expectAccessible(page);
+
+  await expect(page.getByText("Nobody has written a comment yet.")).toBeVisible();
+  await page.getByLabel("Write a comment").fill("Is there room for\n<b>five</b>?");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  await expect(page.getByText("Your comment is posted.")).toBeVisible();
+  const comment = page.getByRole("region", { name: "Comments" }).getByRole("listitem").first();
+  await expect(comment).toContainText("<b>five</b>?");
+  await expect(page.getByLabel("Write a comment")).toHaveValue("");
+  await expectAccessible(page);
+
+  await comment.getByRole("button", { name: /^Edit your comment/ }).click();
+  const editing = page.getByRole("dialog", { name: "Edit your comment" });
+  await expect(editing).toBeVisible();
+  await expectAccessible(page);
+  await editing.getByLabel("Comment").fill("Is there room for six?");
+  await editing.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Your comment is changed.")).toBeVisible();
+  await expect(comment.getByText("Is there room for six?")).toBeVisible();
+  await comment.getByRole("button", { name: /^Versions/ }).click();
+  await expect(comment.getByText("<b>five</b>?")).toBeVisible();
+  await expectAccessible(page);
+
+  await comment.getByRole("button", { name: /^Delete Astrid’s comment/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete comment" }).click();
+  await expect(comment.getByText("Comment deleted")).toBeVisible();
+  await expect(page.getByText("Is there room for six?")).toBeHidden();
   await expectAccessible(page);
 
   await page.getByRole("button", { name: "Delete stay" }).click();
