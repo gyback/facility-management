@@ -72,7 +72,7 @@ never runs it.
    ```
 
    `AZURE_CLIENT_ID` comes last because it switches on the `deploy-production`
-   job. Until `infra/` has a configuration, that job only logs in.
+   job, which applies [`infra/`](../README.md).
 
 ## Check the result
 

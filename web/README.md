@@ -79,6 +79,12 @@ The web image (`Dockerfile`, `nginx/`) serves `dist/` with nginx and writes
 when it starts. There they are all required. See
 [Docker Compose](../docs/docker-compose.md).
 
+In production, Static Web Apps serves the same `dist/`. Before the upload,
+`static-web-apps/prepare.sh` writes `config.json` and `staticwebapp.config.json`
+from those variables. The nginx template and the Static Web Apps template hold
+the same routing, header and cache rules, so change both. See
+[the infrastructure README](../infra/README.md).
+
 ## End-to-end tests
 
 The tests in `e2e/` drive the app in a browser against the real API, database

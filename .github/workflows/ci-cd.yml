@@ -115,6 +115,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Test the Static Web Apps configuration
+        run: static-web-apps/test-prepare.sh
+
       # Built once per commit: the web image (#88) and Static Web Apps (#13) both use this output
       # (ADR-0021).
       - name: Upload the build
@@ -123,7 +126,8 @@ jobs:
           name: web-dist
           path: web/dist
           if-no-files-found: error
-          retention-days: 7
+          # As long as a production deployment can wait for approval.
+          retention-days: 30
 
   build:
     name: Build and push image
@@ -348,6 +352,8 @@ jobs:
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_oidc_authority: ${{ vars.OIDC_AUTHORITY }}
+      TF_VAR_oidc_audience: ${{ vars.OIDC_AUDIENCE }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -372,6 +378,7 @@ jobs:
         if: steps.changes.outputs.has-infra == 'true'
         uses: hashicorp/setup-terraform@v4
         with:
+          terraform_version: ~1.17.3 # required_version in infra/versions.tf
           terraform_wrapper: false
 
       - name: Terraform fmt
@@ -398,6 +405,8 @@ jobs:
         id: plan
         if: steps.changes.outputs.has-infra == 'true' && vars.AZURE_CLIENT_ID != ''
         working-directory: infra
+        # Sets pipefail, so a failed plan isn't hidden by tee.
+        shell: bash
         run: |
           terraform init -input=false
           terraform validate
@@ -510,6 +519,8 @@ jobs:
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_oidc_authority: ${{ vars.OIDC_AUTHORITY }}
+      TF_VAR_oidc_audience: ${{ vars.OIDC_AUDIENCE }}
       API_IMAGE: ${{ needs.build.outputs.image-ref }}
     steps:
       - name: Checkout repository
@@ -526,14 +537,19 @@ jobs:
         if: hashFiles('infra/*.tf') != ''
         uses: hashicorp/setup-terraform@v4
         with:
+          terraform_version: ~1.17.3 # required_version in infra/versions.tf
           terraform_wrapper: false
 
       - name: Terraform init and apply
+        id: infra
         if: hashFiles('infra/*.tf') != ''
         working-directory: infra
         run: |
           terraform init -input=false
           terraform apply -input=false -auto-approve
+          for name in resource_group_name static_web_app_name api_url; do
+            echo "$name=$(terraform output -raw "$name")" >> "$GITHUB_OUTPUT"
+          done
 
       - name: Run pre-deploy database migration job
         if: vars.AZURE_MIGRATION_JOB_NAME != ''
@@ -579,3 +595,42 @@ jobs:
             --name "${{ vars.AZURE_CONTAINER_APP_NAME }}" \
             --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
             --image "${{ env.API_IMAGE }}"
+
+      # The web frontend (ADR-0021): the build that ran in staging, with the settings of production.
+      - name: Download the web build
+        if: vars.OIDC_WEB_CLIENT_ID != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Write the web frontend's configuration
+        if: vars.OIDC_WEB_CLIENT_ID != ''
+        env:
+          WEB_API_BASE_URL: ${{ steps.infra.outputs.api_url }}
+          WEB_OIDC_AUTHORITY: ${{ vars.OIDC_AUTHORITY }}
+          WEB_OIDC_CLIENT_ID: ${{ vars.OIDC_WEB_CLIENT_ID }}
+          WEB_OIDC_SCOPES: ${{ vars.OIDC_WEB_SCOPES }}
+        run: web/static-web-apps/prepare.sh web/dist
+
+      # Read at every deployment, so that no Azure secret is stored in GitHub (ADR-0006).
+      - name: Get the Static Web Apps deployment token
+        id: static-web-app
+        if: vars.OIDC_WEB_CLIENT_ID != ''
+        run: |
+          TOKEN=$(az staticwebapp secrets list \
+            --name "${{ steps.infra.outputs.static_web_app_name }}" \
+            --resource-group "${{ steps.infra.outputs.resource_group_name }}" \
+            --query properties.apiKey -o tsv)
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the web frontend to Azure Static Web Apps
+        if: vars.OIDC_WEB_CLIENT_ID != ''
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.static-web-app.outputs.token }}
+          action: upload
+          app_location: web/dist
+          skip_app_build: true
+          skip_api_build: true
