@@ -112,13 +112,13 @@ Start only the database and the mock:
 docker compose up -d db oidc
 ```
 
-`appsettings.Development.json` already points at `localhost,1433` and
+`appsettings.Development.json` already points at `127.0.0.1,1433` and
 `http://localhost:8080/default`. Set the same `sa` password in user secrets
 (see the [Infrastructure README](../FacilityManagementService.Infrastructure/README.md#configuration)).
 
-Override the connection string there too if you changed `DB_PORT`, or if
-connecting to `localhost` times out. The database is published on `127.0.0.1`
-only, and on some machines `localhost` does not reach it:
+If you changed `DB_PORT`, override the connection string there too. Keep
+`127.0.0.1`: the database is published on that address only, and on some
+machines `localhost` does not reach it:
 
 ```shell
 dotnet user-secrets set Database:ConnectionString "Server=127.0.0.1,1434;Database=FacilityManagement;Encrypt=True;TrustServerCertificate=True" --project FacilityManagementService.API
