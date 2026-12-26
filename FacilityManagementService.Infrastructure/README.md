@@ -81,14 +81,14 @@ sign in is chosen by `Authentication` (ADR-0007, constraint 5).
 
 | Key | Value |
 |---|---|
-| `Database:ConnectionString` | Server, database and transport settings, e.g. `Server=localhost,1433;Database=FacilityManagement;Encrypt=True;TrustServerCertificate=True`. Must not contain credentials. |
+| `Database:ConnectionString` | Server, database and transport settings, e.g. `Server=127.0.0.1,1433;Database=FacilityManagement;Encrypt=True;TrustServerCertificate=True`. Must not contain credentials. |
 | `Database:Authentication` | `Password` (homelab, local development). Managed identity for Azure is [#15](https://github.com/gyback/facility-management/issues/15). |
 | `Database:User`, `Database:Password` | The SQL login, for `Password`. |
 | `CommandResults:CurrentKeyId` | The id of the key that encrypts new stored command results, e.g. `2026-12`. |
 | `CommandResults:Keys:{id}` | A key: 32 random bytes, base64-encoded (`openssl rand -base64 32`). A secret: from Key Vault on Azure, the `.env` file on the homelab (`CommandResults__Keys__2026-12=...`). To rotate, add a new key and make it current; remove the old one after 24 hours. |
 
 For local development, `appsettings.Development.json` points at SQL Server on
-`localhost,1433` as `sa`, which `docker compose up -d db` starts (see
+`127.0.0.1,1433` as `sa`, which `docker compose up -d db` starts (see
 [Docker Compose](../docs/docker-compose.md)); set the password with
 `dotnet user-secrets set Database:Password <password> --project FacilityManagementService.API`.
 It uses the key id `dev`; set the key with
