@@ -232,7 +232,7 @@ In a container, pass the command after the image, e.g.
 
 | Command | What it does |
 |---|---|
-| `migrate` | Creates the database if needed and applies every pending migration through `IDatabaseMigrator`. Run before each deployment; the API never migrates on startup. It is the only command a deployment runs. |
+| `migrate` | Creates the database if needed and applies every pending migration through `IDatabaseMigrator`. On Azure it also gives the API's managed identity access to the database (`Database:ApiUser`, see the Infrastructure README). Run before each deployment; the API never migrates on startup. It is the only command a deployment runs. |
 | `bootstrap` | Creates the first facility, with no members yet, and prints a single-use administrator [invitation link](#invitation-links) valid for 14 days. Whoever accepts it becomes the facility's administrator and is granted `CanCreateFacilities`. Refused once any user exists. Run again before the invitation is accepted, e.g. because it expired or was lost, to revoke it and print a new one for the same facility. |
 | `grant-facility-creation` | Allows the user to create facilities. A user finds their id with `GET /users/me`. |
 | `revoke-facility-creation` | Stops the user from creating facilities. Facilities they already created are kept. |

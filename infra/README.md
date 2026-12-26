@@ -37,7 +37,23 @@ Repository variables, besides the three from the bootstrap. None is a secret.
 | `OIDC_WEB_SCOPES` | The scopes the frontend asks for, separated by spaces. |
 | `OIDC_WEB_CLIENT_ID` | The frontend's client id. Set it last: it switches on the frontend's deployment. |
 | `AZURE_RESOURCE_GROUP` | `rg-facility-management` |
-| `AZURE_CONTAINER_APP_NAME` | `ca-facility-management-api`. Switches on the API's deployment. **Leave it unset until #15 is done and the sign-in variables are set**: without them the API doesn't start. |
+| `AZURE_CONTAINER_APP_NAME` | `ca-facility-management-api`. Switches on the API's deployment. **Leave it unset until the sign-in variables are set and #85 is done**: the API doesn't start without the variables, and can't use the database before `migrate` has run. |
+
+## Database access
+
+Nobody signs in to the database with a password. The API signs in as
+`id-facility-management-api`, which can read and write data but not change the
+schema. Its database user is created by `migrate`, which has to run in Azure as
+`id-facility-management-migrate`, the server's administrator. The migration job
+(#85) needs these settings:
+
+| Setting | Value |
+|---|---|
+| `Database__ConnectionString` | The same as the API's. |
+| `Database__Authentication` | `ManagedIdentity` |
+| `Database__ClientId` | The client id of `id-facility-management-migrate`. |
+| `Database__ApiUser__Name` | `id-facility-management-api` |
+| `Database__ApiUser__ClientId` | The client id of `id-facility-management-api`. |
 
 ## Rotate the command results key
 

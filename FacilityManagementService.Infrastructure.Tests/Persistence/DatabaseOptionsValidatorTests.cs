@@ -82,18 +82,18 @@ public sealed class DatabaseOptionsValidatorTests
 
         var result = _validator.Validate(null, options);
 
-        Assert.Equal(["Database:Authentication is required; one of: Password."], result.Failures);
+        Assert.Equal(["Database:Authentication is required; one of: Password, ManagedIdentity."], result.Failures);
     }
 
     [Fact]
     public void An_undefined_authentication_is_rejected()
     {
         var options = ValidOptions();
-        options.Authentication = (DatabaseAuthentication)1;
+        options.Authentication = (DatabaseAuthentication)2;
 
         var result = _validator.Validate(null, options);
 
-        Assert.Equal(["Database:Authentication '1' is not supported; one of: Password."], result.Failures);
+        Assert.Equal(["Database:Authentication '2' is not supported; one of: Password, ManagedIdentity."], result.Failures);
     }
 
     [Theory]
@@ -124,6 +124,41 @@ public sealed class DatabaseOptionsValidatorTests
     }
 
     [Fact]
+    public void Managed_identity_authentication_with_a_client_id_is_valid()
+    {
+        var result = _validator.Validate(null, ManagedIdentityOptions());
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Managed_identity_authentication_requires_a_client_id()
+    {
+        var options = ManagedIdentityOptions();
+        options.ClientId = null;
+
+        var result = _validator.Validate(null, options);
+
+        Assert.Equal(["Database:ClientId is required for ManagedIdentity authentication."], result.Failures);
+    }
+
+    [Fact]
+    public void An_api_user_requires_a_name_and_a_client_id()
+    {
+        var options = ManagedIdentityOptions();
+        options.ApiUser = new DatabaseApiUserOptions();
+
+        var result = _validator.Validate(null, options);
+
+        Assert.Equal(
+            [
+                "Database:ApiUser:Name is required when Database:ApiUser is set.",
+                "Database:ApiUser:ClientId is required when Database:ApiUser is set.",
+            ],
+            result.Failures);
+    }
+
+    [Fact]
     public void Every_problem_is_reported_at_once()
     {
         var result = _validator.Validate(null, new DatabaseOptions { Authentication = DatabaseAuthentication.Password });
@@ -136,6 +171,13 @@ public sealed class DatabaseOptionsValidatorTests
             ],
             result.Failures);
     }
+
+    private static DatabaseOptions ManagedIdentityOptions() => new()
+    {
+        ConnectionString = "Server=tcp:sql.example.com,1433;Database=FacilityManagement;Encrypt=True",
+        Authentication = DatabaseAuthentication.ManagedIdentity,
+        ClientId = Guid.NewGuid(),
+    };
 
     private static DatabaseOptions ValidOptions() => new()
     {

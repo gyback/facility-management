@@ -8,7 +8,8 @@ public interface IDatabaseMigrator
 {
     /// <summary>
     /// Creates the database if it does not exist and applies every pending migration, in order.
-    /// Does nothing if the schema is up to date.
+    /// Then gives the API's managed identity access to the data, if <c>Database:ApiUser</c> is set.
+    /// Safe to repeat.
     /// </summary>
     /// <returns>The names of the migrations applied, oldest first.</returns>
     Task<IReadOnlyList<string>> MigrateAsync(CancellationToken cancellationToken = default);
