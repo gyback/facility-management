@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useId, useState, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { FormattedMessage } from "react-intl";
 import { ErrorDetails } from "./error-details";
 import { Saving } from "./saving";
@@ -30,7 +30,7 @@ interface ActionDialogProps {
   command: { isPending: boolean; isSuccess: boolean; error: Error | null; reset: () => void };
   /** Called when the dialog closes after the command failed, e.g. to load what has changed. */
   onClosedAfterError: () => void;
-  /** Gets the focus once the command has run, because the trigger may be gone by then. */
+  /** Gets the focus once the command has run, or if the trigger is gone when the dialog closes. */
   focusAfterwards: RefObject<HTMLElement | null>;
 }
 
@@ -47,6 +47,7 @@ export function ActionDialog({
   ...body
 }: ActionDialogProps) {
   const { isPending, isSuccess, error, reset } = command;
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const change = (next: boolean) => {
     // Closing would not stop the command, and would hide its outcome.
@@ -58,14 +59,16 @@ export function ActionDialog({
 
   return (
     <Dialog open={open} onOpenChange={change}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger ref={triggerRef} asChild>
+        {trigger}
+      </DialogTrigger>
       <DialogContent
         {...(description === undefined && { "aria-describedby": undefined })}
         onInteractOutside={(event) => {
           event.preventDefault();
         }}
         onCloseAutoFocus={(event) => {
-          if (!isSuccess && !error) return;
+          if (!isSuccess && !error && triggerRef.current) return;
           event.preventDefault();
           focusAfterwards.current?.focus();
         }}

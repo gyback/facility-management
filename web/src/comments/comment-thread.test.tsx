@@ -395,4 +395,19 @@ describe("CommentThread", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByText(/First line/)).not.toBeInTheDocument();
   });
+
+  it("moves the focus to the comment when it was deleted while its dialog was open", async () => {
+    const state = serve([ownComment]);
+    await renderApp({ path });
+    await click(editButton);
+    state.comments = [{ ...ownComment, ...deleted, removedByModerator: true }];
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 10_000);
+    comeBack();
+    await screen.findByText("Comment removed by an administrator");
+    await click("Cancel");
+
+    await waitFor(async () => {
+      expect(await itemOf("Astrid")).toHaveFocus();
+    });
+  });
 });
