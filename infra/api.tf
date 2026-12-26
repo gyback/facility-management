@@ -11,7 +11,7 @@ locals {
     Cors__AllowedOrigins__0             = local.web_origin
     Database__Authentication            = "ManagedIdentity"
     Database__ClientId                  = azurerm_user_assigned_identity.api.client_id
-    Database__ConnectionString          = "Server=tcp:${azurerm_mssql_server.main.fully_qualified_domain_name},1433;Database=${azapi_resource.database.name};Encrypt=True"
+    Database__ConnectionString          = local.database_connection_string
     Frontend__BaseUrl                   = local.web_origin
   }
 }

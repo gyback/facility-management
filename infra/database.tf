@@ -1,3 +1,8 @@
+locals {
+  # Without credentials: the API and the migration job each sign in as their own identity.
+  database_connection_string = "Server=tcp:${azurerm_mssql_server.main.fully_qualified_domain_name},1433;Database=${azapi_resource.database.name};Encrypt=True"
+}
+
 resource "azurerm_mssql_server" "main" {
   name                = "sql-facility-management-${local.suffix}"
   resource_group_name = azurerm_resource_group.main.name

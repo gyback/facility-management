@@ -547,45 +547,48 @@ jobs:
         run: |
           terraform init -input=false
           terraform apply -input=false -auto-approve
-          for name in resource_group_name static_web_app_name api_url; do
+          for name in resource_group_name migration_job_name static_web_app_name api_url; do
             echo "$name=$(terraform output -raw "$name")" >> "$GITHUB_OUTPUT"
           done
 
+      # Before the API's new revision, which expects the new schema (ADR-0006). A failure here stops the
+      # deployment.
       - name: Run pre-deploy database migration job
-        if: vars.AZURE_MIGRATION_JOB_NAME != ''
+        env:
+          JOB_NAME: ${{ steps.infra.outputs.migration_job_name }}
+          RESOURCE_GROUP: ${{ steps.infra.outputs.resource_group_name }}
         run: |
           az containerapp job update \
-            --name "${{ vars.AZURE_MIGRATION_JOB_NAME }}" \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --image "${{ env.API_IMAGE }}"
+            --name "$JOB_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$API_IMAGE" \
+            --output none
           EXECUTION_NAME=$(az containerapp job start \
-            --name "${{ vars.AZURE_MIGRATION_JOB_NAME }}" \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name "$JOB_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
             --query name -o tsv)
-          for _ in $(seq 1 60); do
+
+          # Longer than the job's own time limit in infra/migrate.tf.
+          DEADLINE=$((SECONDS + 900))
+          while [ "$SECONDS" -lt "$DEADLINE" ]; do
             STATUS=$(az containerapp job execution show \
-              --name "${{ vars.AZURE_MIGRATION_JOB_NAME }}" \
-              --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+              --name "$JOB_NAME" \
+              --resource-group "$RESOURCE_GROUP" \
               --job-execution-name "$EXECUTION_NAME" \
               --query properties.status -o tsv || true)
             echo "Migration job execution $EXECUTION_NAME status: ${STATUS:-<empty>}"
-            if [ "$STATUS" = "Succeeded" ]; then
-              exit 0
-            elif [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Canceled" ]; then
-              echo "Migration job execution $EXECUTION_NAME ended with status '$STATUS'." >&2
-              az containerapp job execution show \
-                --name "${{ vars.AZURE_MIGRATION_JOB_NAME }}" \
-                --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-                --job-execution-name "$EXECUTION_NAME" -o json >&2 || true
-              exit 1
-            fi
+            case "$STATUS" in
+              Succeeded)
+                exit 0
+                ;;
+              Failed | Stopped | Degraded)
+                echo "::error::Migration job execution $EXECUTION_NAME ended with status '$STATUS'. infra/README.md shows how to read its log."
+                exit 1
+                ;;
+            esac
             sleep 5
           done
-          echo "Timed out waiting for migration job execution $EXECUTION_NAME." >&2
-          az containerapp job execution show \
-            --name "${{ vars.AZURE_MIGRATION_JOB_NAME }}" \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --job-execution-name "$EXECUTION_NAME" -o json >&2 || true
+          echo "::error::Timed out waiting for migration job execution $EXECUTION_NAME."
           exit 1
 
       - name: Deploy API image to Azure Container Apps
@@ -593,7 +596,7 @@ jobs:
         run: |
           az containerapp update \
             --name "${{ vars.AZURE_CONTAINER_APP_NAME }}" \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --resource-group "${{ steps.infra.outputs.resource_group_name }}" \
             --image "${{ env.API_IMAGE }}"
 
       # The web frontend (ADR-0021): the build that ran in staging, with the settings of production.

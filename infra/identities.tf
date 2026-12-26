@@ -6,7 +6,7 @@ resource "azurerm_user_assigned_identity" "api" {
   location            = azurerm_resource_group.main.location
 }
 
-# For the migration job (#85). It administers the SQL server, so the API must never run as it.
+# For the migration job (migrate.tf). It administers the SQL server, so the API must never run as it.
 resource "azurerm_user_assigned_identity" "migrate" {
   name                = "id-facility-management-migrate"
   resource_group_name = azurerm_resource_group.main.name
