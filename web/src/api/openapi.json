@@ -2642,6 +2642,48 @@
           }
         }
       },
+      "AlreadyFacilityMemberProblem": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "already-facility-member"
+            ],
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string",
+            "description": "The facility the caller already belongs to. Missing when the database's unique key found the membership.",
+            "format": "uuid"
+          }
+        }
+      },
       "CommandResponse": {
         "required": [
           "warnings"
@@ -3287,7 +3329,6 @@
           },
           "code": {
             "enum": [
-              "already-facility-member",
               "comment-deleted",
               "comment-thread-deleted",
               "conflict",
@@ -3392,6 +3433,9 @@
           },
           {
             "$ref": "#/components/schemas/ExclusiveStayOverlapsProblem"
+          },
+          {
+            "$ref": "#/components/schemas/AlreadyFacilityMemberProblem"
           },
           {
             "$ref": "#/components/schemas/OtherProblem"

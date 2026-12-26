@@ -128,6 +128,9 @@ internal sealed class ProblemSchemaDocumentTransformer
 
     private static OpenApiSchema String() => new() { Type = JsonSchemaType.String };
 
+    private static OpenApiSchema Uuid(string description) =>
+        new() { Type = JsonSchemaType.String, Format = "uuid", Description = description };
+
     private static OpenApiSchema Date() => new() { Type = JsonSchemaType.String, Format = "date" };
 
     private static OpenApiSchema Integer() => new() { Type = JsonSchemaType.Integer, Format = "int32" };
@@ -248,6 +251,15 @@ internal sealed class ProblemSchemaDocumentTransformer
                     Description = "The nights the stays would share, in order. Missing when the database's unique key found the overlap.",
                     Items = Date(),
                 },
+            },
+            Required: []),
+        new(
+            "AlreadyFacilityMemberProblem",
+            RuleCodes.AlreadyFacilityMember,
+            new Dictionary<string, IOpenApiSchema>
+            {
+                ["facilityId"] = Uuid(
+                    "The facility the caller already belongs to. Missing when the database's unique key found the membership."),
             },
             Required: []),
     ];

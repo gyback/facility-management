@@ -199,7 +199,7 @@ public sealed class Facility : AggregateRoot<FacilityId>
     {
         if (IsMember(userId))
         {
-            throw new AlreadyFacilityMemberException();
+            throw new AlreadyFacilityMemberException(Id);
         }
 
         _members.Add(new FacilityMember(Id, userId, role));

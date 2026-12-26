@@ -187,7 +187,25 @@ describe("AcceptInvitationScreen", () => {
     await expectAccessible(container);
   });
 
-  it("opens the places of an existing member", async () => {
+  it("opens the place that an existing member already belongs to", async () => {
+    const otherPlace = { ...lakeCabin, id: "0198c0de-0000-7000-8000-000000000009" };
+    server.use(
+      // With several places, the start page would not open one by itself.
+      http.get(`${apiBaseUrl}/facilities`, () => HttpResponse.json([otherPlace, lakeCabin])),
+      http.post(`${apiBaseUrl}/invitations/accept`, () =>
+        problem(409, "already-facility-member", { facilityId: lakeCabin.id }),
+      ),
+    );
+    await renderApp({ path: link });
+    await accept();
+    const open = await screen.findByRole("link", { name: "Go to the place" });
+    expect(open).toHaveAttribute("href", `/facilities/${lakeCabin.id}`);
+    await userEvent.click(open);
+
+    expect(await screen.findByRole("heading", { name: "Stays at Lake Cabin" })).toBeInTheDocument();
+  });
+
+  it("opens the places of an existing member when the API does not say which one", async () => {
     server.use(
       http.post(`${apiBaseUrl}/invitations/accept`, () => problem(409, "already-facility-member")),
     );

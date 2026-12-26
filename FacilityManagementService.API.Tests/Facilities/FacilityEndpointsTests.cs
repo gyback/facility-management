@@ -22,6 +22,8 @@ public sealed class FacilityEndpointsTests : IAsyncLifetime
     private static readonly UserId SampleUserId =
         UserId.From(Guid.Parse("01933b4a-8c10-7000-8000-000000000030"));
 
+    private const string ExistingMembersToken = "existing-members-token";
+
     private WebApplication _app = null!;
     private HttpClient _client = null!;
 
@@ -116,10 +118,12 @@ public sealed class FacilityEndpointsTests : IAsyncLifetime
                     new DelegateCommandHandler<AcceptInvitation, AcceptedInvitation>((cmd, _) =>
                     {
                         _acceptedInvitation = cmd;
-                        return Task.FromResult(new AcceptedInvitation(
-                            SampleFacilityId,
-                            SampleUserId,
-                            FacilityRole.Member));
+                        return cmd.Token == ExistingMembersToken
+                            ? throw new AlreadyFacilityMemberException(SampleFacilityId)
+                            : Task.FromResult(new AcceptedInvitation(
+                                SampleFacilityId,
+                                SampleUserId,
+                                FacilityRole.Member));
                     }));
             });
         _client = _app.CreateClient();
@@ -286,6 +290,20 @@ public sealed class FacilityEndpointsTests : IAsyncLifetime
         Assert.Equal(SampleUserId.Value, body.GetProperty("userId").GetGuid());
         Assert.Equal("member", body.GetProperty("role").GetString());
         Assert.Equal("[]", body.GetProperty("warnings").GetRawText());
+    }
+
+    [Fact]
+    public async Task Accepting_as_an_existing_member_is_a_409_problem_naming_the_facility()
+    {
+        using var request = Post("/invitations/accept", new { token = ExistingMembersToken });
+
+        var problem = await Http.Problems.ProblemResponseTests.SendForProblemAsync(
+            _client,
+            request,
+            HttpStatusCode.Conflict,
+            "already-facility-member");
+
+        Assert.Equal(SampleFacilityId.Value, problem.GetProperty("facilityId").GetGuid());
     }
 
     [Fact]

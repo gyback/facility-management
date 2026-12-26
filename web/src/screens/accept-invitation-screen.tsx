@@ -30,10 +30,20 @@ const rejections = [
   "not-found",
   "already-facility-member",
 ] as const satisfies ProblemCode[];
-type Rejection = (typeof rejections)[number];
+interface Rejection {
+  reason: (typeof rejections)[number];
+  /** The place an existing member already belongs to, if the API says which. */
+  facilityId?: string | undefined;
+}
 
 function rejectionOf(error: Error): Rejection | undefined {
-  return error instanceof ApiError ? rejections.find((code) => code === error.code) : undefined;
+  const problem = error instanceof ApiError ? error.problem : undefined;
+  const reason = rejections.find((code) => code === problem?.code);
+  if (!reason) return undefined;
+  return {
+    reason,
+    facilityId: problem?.code === "already-facility-member" ? problem.facilityId : undefined,
+  };
 }
 
 /** Also for someone who is not registered yet: accepting an invitation is how they become so. */
@@ -44,11 +54,14 @@ export function AcceptInvitationScreen() {
   const [rejection, setRejection] = useState<Rejection | null>(null);
 
   if (token === null) return <NoInvitation reason="missing" />;
-  if (rejection) return <NoInvitation reason={rejection} />;
+  if (rejection) return <NoInvitation {...rejection} />;
   return <Invitation token={token} onRejected={setRejection} />;
 }
 
-function NoInvitation({ reason }: { reason: Rejection | "missing" }) {
+function NoInvitation({
+  reason,
+  facilityId,
+}: Omit<Rejection, "reason"> & { reason: Rejection["reason"] | "missing" }) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   return (
     <Screen
@@ -59,16 +72,22 @@ function NoInvitation({ reason }: { reason: Rejection | "missing" }) {
         <FormattedMessage id={`accept-invitation.${reason}.description`} />
       </p>
       <Button asChild>
-        {/* The API does not say which place an existing member already belongs to (#121). */}
-        <Link to="/">
-          <FormattedMessage
-            id={
-              reason === "already-facility-member"
-                ? "accept-invitation.open-places"
-                : "not-found.action"
-            }
-          />
-        </Link>
+        {facilityId !== undefined ? (
+          <Link to="/facilities/$facilityId" params={{ facilityId }}>
+            <FormattedMessage id="accept-invitation.open-place" />
+          </Link>
+        ) : (
+          <Link to="/">
+            <FormattedMessage
+              id={
+                // The place is missing when they were added to it at the same moment.
+                reason === "already-facility-member"
+                  ? "accept-invitation.open-places"
+                  : "not-found.action"
+              }
+            />
+          </Link>
+        )}
       </Button>
     </Screen>
   );

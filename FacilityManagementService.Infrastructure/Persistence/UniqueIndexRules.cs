@@ -5,7 +5,7 @@ namespace FacilityManagementService.Infrastructure.Persistence;
 /// <summary>
 /// Maps the unique indexes that enforce a domain rule to the rule's code, so that a race
 /// caught by the index gives the same <c>409</c> and code as the handler's own check (ADR-0017).
-/// The rule's parameters (e.g. <c>nights</c>) are not known here, so the race's problem has
+/// The rule's parameters (<c>nights</c>, <c>facilityId</c>) are not known here, so the race's problem has
 /// none.
 /// </summary>
 /// <remarks>

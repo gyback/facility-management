@@ -418,7 +418,10 @@ again.
 
 #### already-facility-member
 
-`409`. The caller is already a member of the facility.
+`409`. The caller is already a member of the facility. `facilityId`: that
+facility, when the server's own check found the membership. When a concurrent
+request added the caller first, the database's member key rejects the change and
+the problem has the same code without `facilityId`; reload the list of facilities.
 
 #### comment-deleted
 
