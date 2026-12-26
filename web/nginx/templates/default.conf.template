@@ -1,5 +1,5 @@
 # The routing, headers and cache rules of ADR-0021. Static Web Apps repeats them in
-# staticwebapp.config.json (#13): keep the two in step.
+# static-web-apps/staticwebapp.config.json.template: keep the two in step.
 
 # Files in assets/ have a hash in their name. Everything else is checked on every load.
 map $uri $web_cache_control {
