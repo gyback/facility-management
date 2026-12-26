@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars, which git ignores, and fill in. See README.md.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+
+# In the subscription's billing currency. 5 is right only if that is USD.
+budget_amount       = 5
+budget_alert_emails = ["you@example.com"]
