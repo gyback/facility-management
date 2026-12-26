@@ -31,10 +31,11 @@ terraform {
 
 # The subscription and the credentials come from the ARM_* environment variables (README.md).
 provider "azurerm" {
-  # azurerm 5 registers no resource providers by default.
+  # azurerm 5 registers no resource providers by default. The names are case-sensitive, and azurerm
+  # skips one that doesn't match Azure's spelling without an error.
   resource_providers_to_register = [
     "Microsoft.App",
-    "Microsoft.Insights",
+    "microsoft.insights",
     "Microsoft.KeyVault",
     "Microsoft.ManagedIdentity",
     "Microsoft.OperationalInsights",
