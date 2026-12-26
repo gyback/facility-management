@@ -66,7 +66,7 @@ export function StaysScreen() {
       {!isRangeRefused && <RangeLinks facilityId={facilityId} range={range} />}
       {data ? (
         <>
-          <StayCalendar range={range} calendar={data} onSelect={focusStay} />
+          <StayCalendar range={range} calendar={data} />
           <StayList stays={data.stays} />
         </>
       ) : isRangeRefused ? null : error ? (
@@ -109,15 +109,6 @@ function RangeLinks({ facilityId, range }: { facilityId: string; range: StayRang
   );
 }
 
-function detailsId(stayId: string) {
-  return `stay-${stayId}`;
-}
-
-/** Brings a stay's details into view, and makes a screen reader read them. */
-function focusStay(stayId: string) {
-  document.getElementById(detailsId(stayId))?.focus();
-}
-
 function StayList({ stays }: { stays: components["schemas"]["StaySummaryResponse"][] }) {
   const intl = useIntl();
   if (stays.length === 0) {
@@ -134,13 +125,14 @@ function StayList({ stays }: { stays: components["schemas"]["StaySummaryResponse
       </h2>
       <ul className="flex flex-col gap-3">
         {stays.map((stay) => (
-          <li
-            key={stay.id}
-            id={detailsId(stay.id)}
-            tabIndex={-1}
-            className="flex scroll-my-4 flex-col gap-1 rounded-lg border p-4 outline-none focus:ring-[3px] focus:ring-ring"
-          >
-            <p className="font-medium break-words">{stay.ownerDisplayName}</p>
+          <li key={stay.id} className="flex flex-col gap-1 rounded-lg border p-4">
+            <Link
+              to="/stays/$stayId"
+              params={{ stayId: stay.id }}
+              className="self-start font-medium break-words underline underline-offset-4"
+            >
+              {stay.ownerDisplayName}
+            </Link>
             <p>
               <FormattedMessage
                 id="stays.dates"

@@ -1,9 +1,8 @@
 import type { Warning } from "@/api/client";
-import { NightRanges } from "@/components/night-ranges";
 import { Button } from "@/components/ui/button";
 import { useFocusOnMount } from "@/components/use-focus-on-mount";
 import { usePageTitle } from "@/components/use-page-title";
-import { warningMessage } from "@/i18n/api-messages";
+import { Warnings } from "@/components/warnings";
 import type { PlainDate } from "@/lib/plain-date";
 import { Link } from "@tanstack/react-router";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -14,7 +13,7 @@ interface StaySavedProps {
   warnings: Warning[];
 }
 
-/** Says that the stay was saved, and what the API warned about. A warning is not a failure. */
+/** Says that the stay was saved, and what the API warned about. */
 export function StaySaved({ facilityId, arrival, warnings }: StaySavedProps) {
   const intl = useIntl();
   usePageTitle(intl.formatMessage({ id: "stay-saved.title" }));
@@ -26,13 +25,7 @@ export function StaySaved({ facilityId, arrival, warnings }: StaySavedProps) {
       <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">
         <FormattedMessage id="stay-saved.title" />
       </h1>
-      {warnings.map((warning) => (
-        <div key={warning.code} className="flex w-full flex-col gap-2 rounded-lg border p-4">
-          <p>{warningMessage(intl, warning)}</p>
-          {/* A build older than the API can get a warning without nights. */}
-          {"nights" in warning && <NightRanges nights={warning.nights} />}
-        </div>
-      ))}
+      <Warnings warnings={warnings} />
       <Button asChild>
         <Link to="/facilities/$facilityId" params={{ facilityId }} search={{ from: arrival }}>
           <FormattedMessage id="stay-saved.action" />
