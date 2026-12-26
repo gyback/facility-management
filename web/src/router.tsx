@@ -8,6 +8,7 @@ import { AppLayout } from "@/screens/app-layout";
 import { CrashScreen } from "@/screens/crash-screen";
 import { CreateStayScreen } from "@/screens/create-stay-screen";
 import { FacilitiesScreen } from "@/screens/facilities-screen";
+import { HelpScreen } from "@/screens/help-screen";
 import { MembersScreen } from "@/screens/members-screen";
 import { NotFoundScreen } from "@/screens/not-found-screen";
 import { stayRangeFrom } from "@/screens/stay-range";
@@ -43,6 +44,13 @@ const acceptInvitationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: invitationPath,
   component: AcceptInvitationScreen,
+});
+
+// Not under registeredRoute, which waits for the API: this explains that wait (ADR-0006).
+const helpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/help",
+  component: HelpScreen,
 });
 
 const startRoute = createRoute({
@@ -113,6 +121,7 @@ const stayRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   startRoute,
   acceptInvitationRoute,
+  helpRoute,
   registeredRoute.addChildren([
     facilitiesRoute,
     staysRoute,

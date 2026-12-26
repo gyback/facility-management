@@ -12,7 +12,12 @@ export function AppLayout() {
           <Link to="/" className="font-semibold">
             <FormattedMessage id="app.name" />
           </Link>
-          <SignOutButton />
+          <div className="flex items-center gap-4">
+            <Link to="/help" className="text-sm underline underline-offset-4">
+              <FormattedMessage id="help.title" />
+            </Link>
+            <SignOutButton />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl p-4">
