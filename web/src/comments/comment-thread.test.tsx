@@ -415,6 +415,20 @@ describe("CommentThread", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("does not say that a comment is posted while the next one fails", async () => {
+    const state = serve([]);
+    await renderApp({ path });
+    await userEvent.type(await field(), "Hello");
+    await click("Post comment");
+    await screen.findByText("Your comment is posted.");
+    state.refuse = () => problem(500, "internal-error");
+    await userEvent.type(await field(), "Again");
+    await click("Post comment");
+
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Your comment is posted.")).not.toBeInTheDocument();
+  });
+
   it("moves the focus to the comment when it was deleted while its dialog was open", async () => {
     const state = serve([ownComment]);
     await renderApp({ path });

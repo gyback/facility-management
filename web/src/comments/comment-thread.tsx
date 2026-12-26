@@ -85,6 +85,9 @@ export function CommentThread({ source, isModerator, readOnly }: CommentThreadPr
           {!readOnly && (
             <PostComment
               source={source}
+              onPost={() => {
+                showNotice("");
+              }}
               onPosted={(text) => {
                 showNotice(text);
                 // Between the new comment and the form. The form itself would open the keyboard of
@@ -101,10 +104,12 @@ export function CommentThread({ source, isModerator, readOnly }: CommentThreadPr
 
 interface PostCommentProps {
   source: CommentSource;
+  /** Called when a comment is sent, before it is known whether it is posted. */
+  onPost: () => void;
   onPosted: (notice: string) => void;
 }
 
-function PostComment({ source, onPosted }: PostCommentProps) {
+function PostComment({ source, onPost, onPosted }: PostCommentProps) {
   const intl = useIntl();
   const form = useForm<CommentValues>({ defaultValues: { body: "" } });
   // What went wrong that the field does not show.
@@ -117,6 +122,7 @@ function PostComment({ source, onPosted }: PostCommentProps) {
 
   const post = (values: CommentValues) => {
     setFormError(null);
+    onPost();
     postComment.run(values, {
       onSuccess: () => {
         form.reset();
