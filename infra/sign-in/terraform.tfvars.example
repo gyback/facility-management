@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars, which git ignores, and fill in. See README.md.
+tenant_id = "00000000-0000-0000-0000-000000000000"
+web_url   = "https://example.azurestaticapps.net"
