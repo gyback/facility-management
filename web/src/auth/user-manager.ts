@@ -12,7 +12,8 @@ export function createUserManager({ oidc }: AppConfig): UserManager {
     client_id: oidc.clientId,
     scope: oidc.scopes,
     redirect_uri: new URL(callbackPath, window.location.origin).href,
-    post_logout_redirect_uri: window.location.origin,
+    // With the trailing slash, as registered in infra/sign-in/web.tf.
+    post_logout_redirect_uri: new URL("/", window.location.origin).href,
     userStore: store,
     stateStore: store,
     // Tokens are renewed when a request needs one (session.ts). The library's timer would fall back

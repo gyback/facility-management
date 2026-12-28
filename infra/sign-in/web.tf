@@ -17,7 +17,7 @@ resource "azuread_application" "web" {
   single_page_application {
     redirect_uris = [
       "${var.web_url}/auth/callback",
-      var.web_url,
+      "${var.web_url}/",
     ]
   }
 
