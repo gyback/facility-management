@@ -202,6 +202,24 @@ describe("FacilitySettingsScreen", () => {
     expect(screen.queryByRole("button", { name: changeCapacity })).not.toBeInTheDocument();
   });
 
+  it("no longer shows the settings to someone who has been removed", async () => {
+    administer();
+    await renderApp({ path });
+    const dialog = await openDialog("Change name");
+    server.use(
+      http.get(facilityUrl, () => problem(404, "not-found")),
+      http.put(`${facilityUrl}/name`, () => problem(404, "not-found")),
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn’t find this.");
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("12 people")).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t find this.");
+  });
+
   it("shows a problem in place of the settings", async () => {
     server.use(http.get(facilityUrl, () => problem(404, "not-found")));
     await renderApp({ path });
