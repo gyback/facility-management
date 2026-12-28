@@ -46,6 +46,8 @@ function CreateFacilityForm() {
       { name: name.trim(), capacity },
       {
         onSuccess: ({ id }) => {
+          // Removed rather than invalidated: the next screens would go by the list without it.
+          queryClient.removeQueries({ queryKey: facilitiesKey });
           void navigate({
             to: "/facilities/$facilityId",
             params: { facilityId: id },

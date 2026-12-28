@@ -85,6 +85,37 @@ describe("CreateFacilityScreen", () => {
     expect(screen.getByRole("link", { name: "Add a place" })).toHaveAttribute("href", path);
   });
 
+  it("does not go by the old list of places while the new one loads", async () => {
+    allowCreating();
+    let answerList: (() => void) | undefined;
+    const listAnswered = new Promise<void>((resolve) => {
+      answerList = resolve;
+    });
+    answer(() => {
+      server.use(
+        http.get(url, async () => {
+          await listAnswered;
+          return HttpResponse.json([lakeCabin, beachHouse]);
+        }),
+      );
+      return created();
+    });
+    await renderApp();
+    await userEvent.click(await screen.findByRole("link", { name: "Add a place" }));
+    await fillIn();
+    await save();
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/facilities/${beachHouse.id}`);
+    });
+
+    // The old list has one place, which this would open.
+    await userEvent.click(screen.getByRole("link", { name: "Facility Management" }));
+    expect(await screen.findByText("Loading…")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/facilities");
+    answerList?.();
+    expect(await screen.findByRole("link", { name: /Beach House/ })).toBeInTheDocument();
+  });
+
   it("can be reached without any facility", async () => {
     allowCreating();
     server.use(http.get(url, () => HttpResponse.json([])));
