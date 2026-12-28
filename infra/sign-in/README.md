@@ -58,17 +58,22 @@ runs it: the GitHub Actions identity has no rights in this tenant.
 6. Copy `terraform.tfstate` somewhere safe outside the clone. Do the same after
    every later apply.
 
-7. Create the user flow. In the external tenant, under **Entra ID > External
-   Identities**:
+7. Create the user flow. First switch the
+   [Entra admin center](https://entra.microsoft.com) to the external tenant:
+   **Settings** in the top menu, then **Directories + subscriptions**. The
+   subscription's tenant has a **User flows** page too, with other options and
+   without the app. Then, under **Entra ID > External Identities**:
 
-   1. In **All identity providers**, make sure that **Email one-time passcode**
+   1. In **All identity providers**, make sure that **Email One-time-passcode**
       is enabled.
-   2. In **User flows**, choose **New user flow** and name it `SignUpSignIn`.
-   3. Under **Identity providers**, choose **Email Accounts** and then **Email
-      one-time passcode**, not the default with a password.
-   4. Under **User attributes**, select **Display Name**. It becomes the user's
-      name in the app when they accept an invitation.
-   5. Open the flow, and under **Applications** add `facility-management-web`.
+   2. In **User flows**, select **New user flow** and name it `SignUpSignIn`.
+   3. Under **Identity providers**, select **Email Accounts** and then **Email
+      one-time passcode**, not **Email with password**.
+   4. Under **User attributes**, select **Show more**, then **Display Name**. It
+      becomes the user's name in the app when they accept an invitation.
+   5. Select **Create**, and open the flow. Under **Use > Applications**, select
+      **Add application** and choose `facility-management-web`. If it isn't
+      listed, you are in the wrong tenant.
 
    Anyone can sign up, but an account gives access to nothing until it accepts
    an invitation.
