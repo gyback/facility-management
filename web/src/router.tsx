@@ -6,8 +6,10 @@ import { stayComments } from "@/comments/stay-comments";
 import { AcceptInvitationScreen } from "@/screens/accept-invitation-screen";
 import { AppLayout } from "@/screens/app-layout";
 import { CrashScreen } from "@/screens/crash-screen";
+import { CreateFacilityScreen } from "@/screens/create-facility-screen";
 import { CreateStayScreen } from "@/screens/create-stay-screen";
 import { FacilitiesScreen } from "@/screens/facilities-screen";
+import { FacilitySettingsScreen } from "@/screens/facility-settings-screen";
 import { HelpScreen } from "@/screens/help-screen";
 import { MembersScreen } from "@/screens/members-screen";
 import { NotFoundScreen } from "@/screens/not-found-screen";
@@ -75,6 +77,12 @@ const facilitiesRoute = createRoute({
   component: FacilitiesScreen,
 });
 
+const createFacilityRoute = createRoute({
+  getParentRoute: () => registeredRoute,
+  path: "/facilities/new",
+  component: CreateFacilityScreen,
+});
+
 const staysRoute = createRoute({
   getParentRoute: () => registeredRoute,
   path: "/facilities/$facilityId",
@@ -105,6 +113,16 @@ const membersRoute = createRoute({
   component: MembersScreen,
 });
 
+const facilitySettingsRoute = createRoute({
+  getParentRoute: () => registeredRoute,
+  path: "/facilities/$facilityId/settings",
+  loader: ({ context: { api, queryClient }, params: { facilityId } }) => {
+    queryClient.query(facilitiesQuery(api)).catch(() => undefined);
+    queryClient.query(facilityQuery(api, facilityId)).catch(() => undefined);
+  },
+  component: FacilitySettingsScreen,
+});
+
 const stayRoute = createRoute({
   getParentRoute: () => registeredRoute,
   path: "/stays/$stayId",
@@ -124,9 +142,11 @@ const routeTree = rootRoute.addChildren([
   helpRoute,
   registeredRoute.addChildren([
     facilitiesRoute,
+    createFacilityRoute,
     staysRoute,
     createStayRoute,
     membersRoute,
+    facilitySettingsRoute,
     stayRoute,
   ]),
 ]);

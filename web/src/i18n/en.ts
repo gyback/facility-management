@@ -17,6 +17,7 @@ export const en = {
 
   saving: "Saving…",
   "dialog.cancel": "Cancel",
+  "forms.whole-number": "Use a whole number.",
 
   "sign-in.title": "Sign in",
   "sign-in.description": "Sign in to see your family’s places and stays.",
@@ -38,10 +39,37 @@ export const en = {
   "facilities.role.owner": "You’re an owner",
   "facilities.role.administrator": "You’re an administrator",
 
+  "facilities.create": "Add a place",
+
+  "facility-fields.name": "Name",
+  "facility-fields.capacity": "How many people it sleeps",
+
+  "create-facility.title": "Add a place",
+  "create-facility.action": "Save place",
+  "create-facility.cancel": "Cancel",
+  "create-facility.not-allowed.title": "You can’t add a place",
+  "create-facility.not-allowed.description":
+    "Only some people can add places. Ask the person who runs the service if you need to.",
+  "create-facility.not-allowed.action": "Go to your places",
+
+  "facility-settings.title": "Settings of {facility}",
+  "facility-settings.title-without-facility": "Settings",
+  "facility-settings.back": "Back to the stays",
+  "facility-settings.administrators-only": "Only an administrator of the place can change these.",
+
+  "change-facility.open": "Change",
+  "change-facility.name": "Change name",
+  "change-facility.capacity": "Change how many people it sleeps",
+  "change-facility.capacity.description":
+    "If you lower the number, stays that are already planned are kept. The calendar marks the nights that then have more people than the place sleeps.",
+  "change-facility.action": "Save",
+  "change-facility.done": "Your change is saved.",
+
   "stays.title": "Stays at {facility}",
   "stays.title-without-facility": "Stays",
   "stays.all-facilities": "All your places",
   "stays.members": "Members",
+  "stays.settings": "Settings",
   "stays.create": "Add a stay",
   "stays.range.from": "From",
   "stays.range.to": "Until",
@@ -79,7 +107,6 @@ export const en = {
   "stay-fields.arrival": "Arrival",
   "stay-fields.departure": "Departure",
   "stay-fields.party-size": "Number of people",
-  "stay-fields.whole-number": "Use a whole number.",
   "stay-fields.status": "How sure are you?",
   "stay-fields.exclusive": "We want the place to ourselves. Nobody else can stay on these nights.",
   "stay-fields.note": "Note (optional)",
@@ -155,7 +182,7 @@ export const en = {
   "roles.owner.description": "Can do what a member can, and is listed as an owner of the place.",
   "roles.administrator": "Administrator",
   "roles.administrator.description":
-    "Can also invite people, manage the members and delete anyone’s stays.",
+    "Can also invite people, manage the members, change the place’s settings and delete anyone’s stays.",
 
   "accept-invitation.title": "Accept your invitation",
   "accept-invitation.description":

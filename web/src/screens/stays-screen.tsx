@@ -1,7 +1,7 @@
 import { useApi } from "@/api/api-context";
 import { ApiError } from "@/api/api-error";
 import type { components } from "@/api/client";
-import { facilitiesQuery, staysQuery } from "@/api/queries";
+import { currentUserQuery, facilitiesQuery, staysQuery } from "@/api/queries";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
 import { ReloadError } from "@/components/reload-error";
@@ -27,13 +27,15 @@ export function StaysScreen() {
   const navigate = route.useNavigate();
   const api = useApi();
   const facilities = useQuery(facilitiesQuery(api)).data;
+  const canCreate = useQuery(currentUserQuery(api)).data?.canCreateFacilities === true;
   const stays = useQuery(staysQuery(api, facilityId, range));
   const { data, error, refetch } = stays;
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The list has the name while another range loads, and when a range is refused. The title does
   // without the name until either is there. Only the stays decide what can be shown.
-  const facilityName = data?.facilityName ?? facilities?.find(({ id }) => id === facilityId)?.name;
+  const facility = facilities?.find(({ id }) => id === facilityId);
+  const facilityName = data?.facilityName ?? facility?.name;
   const title = facilityName
     ? intl.formatMessage({ id: "stays.title" }, { facility: facilityName })
     : intl.formatMessage({ id: "stays.title-without-facility" });
@@ -63,13 +65,31 @@ export function StaysScreen() {
             </Link>
           </Button>
         </div>
-        <Link
-          to="/facilities/$facilityId/members"
-          params={{ facilityId }}
-          className="self-start text-sm underline underline-offset-4"
-        >
-          <FormattedMessage id="stays.members" />
-        </Link>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <Link
+            to="/facilities/$facilityId/members"
+            params={{ facilityId }}
+            className="underline underline-offset-4"
+          >
+            <FormattedMessage id="stays.members" />
+          </Link>
+          {/* Decides only what to show. The API decides what is allowed. */}
+          {facility?.role === "administrator" && (
+            <Link
+              to="/facilities/$facilityId/settings"
+              params={{ facilityId }}
+              className="underline underline-offset-4"
+            >
+              <FormattedMessage id="stays.settings" />
+            </Link>
+          )}
+          {/* The list of places has this link too, but it sends someone with one place here. */}
+          {canCreate && facilities?.length === 1 && (
+            <Link to="/facilities/new" className="underline underline-offset-4">
+              <FormattedMessage id="facilities.create" />
+            </Link>
+          )}
+        </div>
       </div>
       <StayRangeForm range={range} error={error} onChange={(search) => void navigate({ search })} />
       {/* As long as the refused range, the ones before and after it would be refused too. */}

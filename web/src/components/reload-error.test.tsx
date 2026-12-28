@@ -83,6 +83,14 @@ const screens = [
     heading: "Members of Lake Cabin",
   },
   {
+    name: "the settings",
+    path: `/facilities/${lakeCabin.id}/settings`,
+    url: facilityUrl,
+    data: facility(astrid, bjorn),
+    shown: "12 people",
+    heading: "Settings of Lake Cabin",
+  },
+  {
     name: "the pending invitations",
     path: membersPath,
     url: `${facilityUrl}/invitations`,

@@ -64,7 +64,7 @@ export function PartySizeField({ form: { register, formState } }: StayFieldProps
             ...required,
             valueAsNumber: true,
             validate: (people) =>
-              Number.isInteger(people) || intl.formatMessage({ id: "stay-fields.whole-number" }),
+              Number.isInteger(people) || intl.formatMessage({ id: "forms.whole-number" }),
           })}
         />
       )}
