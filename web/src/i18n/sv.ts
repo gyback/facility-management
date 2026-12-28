@@ -46,7 +46,7 @@ export const sv: Catalogue = {
   "create-facility.cancel": "Avbryt",
   "create-facility.not-allowed.title": "Du kan inte lägga till ett ställe",
   "create-facility.not-allowed.description":
-    "Bara vissa personer kan lägga till ställen. Fråga den som driver tjänsten om du behöver göra det.",
+    "Bara vissa personer kan lägga till ställen. Kontakta den som driver tjänsten om du behöver göra det.",
   "create-facility.not-allowed.action": "Gå till dina ställen",
 
   "facility-settings.title": "Inställningar för {facility}",
