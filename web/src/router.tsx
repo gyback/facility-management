@@ -13,6 +13,7 @@ import { FacilitySettingsScreen } from "@/screens/facility-settings-screen";
 import { HelpScreen } from "@/screens/help-screen";
 import { MembersScreen } from "@/screens/members-screen";
 import { NotFoundScreen } from "@/screens/not-found-screen";
+import { ProfileScreen } from "@/screens/profile-screen";
 import { stayRangeFrom } from "@/screens/stay-range";
 import { StayScreen } from "@/screens/stay-screen";
 import { StaysScreen } from "@/screens/stays-screen";
@@ -83,6 +84,13 @@ const createFacilityRoute = createRoute({
   component: CreateFacilityScreen,
 });
 
+// Without a loader: AppLayout loads the user.
+const profileRoute = createRoute({
+  getParentRoute: () => registeredRoute,
+  path: "/profile",
+  component: ProfileScreen,
+});
+
 const staysRoute = createRoute({
   getParentRoute: () => registeredRoute,
   path: "/facilities/$facilityId",
@@ -143,6 +151,7 @@ const routeTree = rootRoute.addChildren([
   registeredRoute.addChildren([
     facilitiesRoute,
     createFacilityRoute,
+    profileRoute,
     staysRoute,
     createStayRoute,
     membersRoute,

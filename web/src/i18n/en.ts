@@ -65,6 +65,18 @@ export const en = {
   "change-facility.action": "Save",
   "change-facility.done": "Your change is saved.",
 
+  "profile.title": "Your profile",
+  "profile.open": "Profile",
+  "profile.back": "Go to your places",
+  "profile.display-name": "Your name",
+
+  "change-display-name.open": "Change",
+  "change-display-name.title": "Change your name",
+  "change-display-name.description":
+    "Everyone you share a place with sees this name, also on the stays and comments you already have.",
+  "change-display-name.action": "Save",
+  "change-display-name.done": "Your new name is saved.",
+
   "stays.title": "Stays at {facility}",
   "stays.title-without-facility": "Stays",
   "stays.all-facilities": "All your places",

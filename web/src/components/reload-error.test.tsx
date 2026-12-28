@@ -7,6 +7,7 @@ import {
   facility,
   lakeCabin,
   problem,
+  registeredUser,
   server,
   stay,
 } from "@/test/server";
@@ -89,6 +90,14 @@ const screens = [
     data: facility(astrid, bjorn),
     shown: "12 people",
     heading: "Settings of Lake Cabin",
+  },
+  {
+    name: "the profile",
+    path: "/profile",
+    url: `${apiBaseUrl}/users/me`,
+    data: registeredUser,
+    shown: "Astrid",
+    heading: "Your profile",
   },
   {
     name: "the pending invitations",
