@@ -12,6 +12,11 @@ resource "azuread_application" "web" {
   display_name     = "facility-management-web"
   sign_in_audience = "AzureADMyOrg"
 
+  # External tenants refuse an application with version 1 tokens, which is the default.
+  api {
+    requested_access_token_version = 2
+  }
+
   # Authorisation code flow with PKCE, without a client secret (ADR-0015). The sign-out redirect has to be
   # registered too.
   single_page_application {
