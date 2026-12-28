@@ -3,7 +3,8 @@
 Everything production runs on in Azure, in Terraform
 ([ADR-0010](../docs/adr/0010-use-terraform-for-infrastructure-as-code.md)). It
 needs the state storage and the GitHub Actions identity from
-[`bootstrap/`](bootstrap/README.md).
+[`bootstrap/`](bootstrap/README.md). The tenant that users sign in to is set up
+separately, in [`sign-in/`](sign-in/README.md).
 
 | File | What it creates |
 |---|---|
@@ -30,6 +31,7 @@ deployment, and the app's once `AZURE_CONTAINER_APP_NAME` is set.
 ## GitHub variables
 
 Repository variables, besides the three from the bootstrap. None is a secret.
+The four sign-in values are outputs of [`sign-in/`](sign-in/README.md).
 
 | Variable | Value |
 |---|---|
