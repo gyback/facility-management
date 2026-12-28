@@ -1,10 +1,9 @@
 import { isInvitationLink } from "@/auth/invitation-token";
 import { loadConfig } from "@/config/app-config";
-import { resolveLocale } from "@/i18n/catalogues";
+import { LanguageProvider } from "@/i18n/language-provider";
 import { ConfigErrorScreen } from "@/screens/config-error-screen";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { IntlProvider } from "react-intl";
 import { App } from "./app";
 import "./index.css";
 import { createServices } from "./services";
@@ -26,14 +25,9 @@ window.addEventListener("hashchange", () => {
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root.");
 
-const { locale, messages } = resolveLocale(navigator.languages);
-document.documentElement.lang = locale;
-
 const content = await start();
 createRoot(root).render(
   <StrictMode>
-    <IntlProvider locale={locale} defaultLocale="en" messages={messages}>
-      {content}
-    </IntlProvider>
+    <LanguageProvider>{content}</LanguageProvider>
   </StrictMode>,
 );

@@ -1,3 +1,4 @@
+import { LanguageSelect } from "@/components/language-select";
 import { usePageTitle } from "@/components/use-page-title";
 import { Link } from "@tanstack/react-router";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -37,6 +38,7 @@ export function HelpScreen() {
           <FormattedMessage id="help.waking-up.failed" />
         </p>
       </section>
+      <LanguageSelect />
     </main>
   );
 }

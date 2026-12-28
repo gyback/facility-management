@@ -1,12 +1,14 @@
 import { ApiError, NetworkError } from "@/api/api-error";
 import type { Problem, ValidationError, Warning } from "@/api/client";
 import { intl } from "@/test/intl";
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vitest";
 import { errorMessage, validationMessage, warningMessage } from "./api-messages";
 import { resolveLocale, type MessageId } from "./catalogues";
 import { en } from "./en";
+import { sv } from "./sv";
 
-describe("the source catalogue", () => {
+describe("the catalogues", () => {
   // Every value that any message uses. A new one has to be added here.
   const values = {
     app: "Facility Management",
@@ -29,18 +31,55 @@ describe("the source catalogue", () => {
     traceId: "trace-1",
   };
 
-  it.each(Object.keys(en) as MessageId[])("formats %s", (id) => {
+  const ids = Object.keys(en) as MessageId[];
+  const swedish = createIntl({
+    locale: "sv",
+    messages: sv,
+    onError: (error) => {
+      throw error;
+    },
+  });
+
+  it.each(ids)("formats %s", (id) => {
     expect(intl.formatMessage({ id }, values)).not.toBe("");
+    expect(swedish.formatMessage({ id }, values)).not.toBe("");
+  });
+
+  // Formatting does not notice a value that a translation leaves out.
+  it.each(ids)("uses the same values in every language: %s", (id) => {
+    const used = (message: string) =>
+      Object.keys(values).filter((name) => new RegExp(`\\{${name}[,}]`).test(message));
+    expect(used(sv[id])).toEqual(used(en[id]));
   });
 });
 
 describe("resolveLocale", () => {
   it.each([
-    [["sv-SE", "en-GB", "en"], "en-GB"],
-    [["sv-SE"], "en"],
-    [[], "en"],
-  ])("picks the first language with a catalogue: %j", (languages, locale) => {
-    expect(resolveLocale(languages)).toEqual({ locale, messages: en });
+    [["en-GB", "sv-SE"], "en-GB", "en", en],
+    [["de-DE", "en-US", "sv"], "en-DE", "en", en],
+    [["sv-FI", "en-GB"], "sv-FI", "sv", sv],
+    [["de-DE"], "en-DE", "en", en],
+    [["de"], "en", "en", en],
+    [[], "en", "en", en],
+  ])("picks the first language with a catalogue: %j", (browser, locale, language, messages) => {
+    expect(resolveLocale(browser, null)).toEqual({ language, locale, messages });
+  });
+
+  it.each([
+    [["sv-SE", "sv", "en-US", "en"], "en-SE"],
+    [["en", "sv-SE"], "en-SE"],
+    [["zh-Hant-TW"], "en-TW"],
+    [["es-419"], "en-419"],
+    [["sv"], "en"],
+  ])("gives English the browser's region: %j", (browser, locale) => {
+    expect(resolveLocale(browser, "en")).toEqual({ language: "en", locale, messages: en });
+  });
+
+  it.each([
+    [["en-US", "en-GB", "sv-SE"], "sv-SE"],
+    [["en-US"], "sv"],
+  ])("prefers the choice, with the browser's region for it: %j", (browser, locale) => {
+    expect(resolveLocale(browser, "sv")).toEqual({ language: "sv", locale, messages: sv });
   });
 });
 

@@ -1,4 +1,5 @@
 import { RegistrationGate } from "@/auth/registration-gate";
+import { LanguageSelect } from "@/components/language-select";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Link, Outlet } from "@tanstack/react-router";
 import { FormattedMessage } from "react-intl";
@@ -26,6 +27,9 @@ export function AppLayout() {
       <main className="mx-auto max-w-3xl p-4">
         <Outlet />
       </main>
+      <footer className="mx-auto max-w-3xl p-4">
+        <LanguageSelect />
+      </footer>
     </RegistrationGate>
   );
 }

@@ -11,6 +11,8 @@ export const en = {
   "app.name": "Facility Management",
   "app.page-title": "{page} – {app}",
 
+  "language.title": "Language",
+
   "loading.default": "Loading…",
   "loading.waking-up":
     "Waking up the service. This can take up to a minute when nobody has used it for a while.",
