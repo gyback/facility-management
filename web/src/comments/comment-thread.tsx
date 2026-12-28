@@ -5,6 +5,7 @@ import { useCommand } from "@/api/use-command";
 import { ErrorDetails } from "@/components/error-details";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
+import { ReloadError } from "@/components/reload-error";
 import { Saving } from "@/components/saving";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
@@ -29,9 +30,11 @@ interface CommentThreadProps {
 export function CommentThread({ source, isModerator, readOnly }: CommentThreadProps) {
   const api = useApi();
   const titleId = useId();
-  const { data: comments, error } = useQuery(commentsQuery(api, source));
+  const thread = useQuery(commentsQuery(api, source));
+  const { data: comments, error } = thread;
   const userId = useQuery(currentUserQuery(api)).data?.userId;
   const refresh = useRefreshThread(source);
+  const heading = useRef<HTMLHeadingElement>(null);
   const status = useRef<HTMLDivElement>(null);
   // What the last command did. The number tells two notices with the same text apart.
   const [notice, setNotice] = useState({ number: 0, text: "" });
@@ -44,7 +47,7 @@ export function CommentThread({ source, isModerator, readOnly }: CommentThreadPr
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 ref={heading} id={titleId} tabIndex={-1} className="text-lg font-semibold outline-none">
         <FormattedMessage id="comments.title" />
       </h2>
       {error && (isGone || !comments) ? (
@@ -54,9 +57,12 @@ export function CommentThread({ source, isModerator, readOnly }: CommentThreadPr
       ) : (
         <>
           {comments.length === 0 ? (
-            <p>
-              <FormattedMessage id="comments.empty" />
-            </p>
+            // Not known after a failed reload. The user may just have posted the first one.
+            !error && (
+              <p>
+                <FormattedMessage id="comments.empty" />
+              </p>
+            )
           ) : (
             <ol className="flex flex-col gap-3">
               {comments.map((comment) => {
@@ -76,6 +82,7 @@ export function CommentThread({ source, isModerator, readOnly }: CommentThreadPr
               })}
             </ol>
           )}
+          <ReloadError queries={[thread]} onRetry={refresh} focusAfterwards={heading} />
           {/* Always there, and with aria-live, which keeps it readable while a dialog hides the
               rest of the page. Otherwise a screen reader could miss the text. */}
           <div ref={status} role="status" aria-live="polite" tabIndex={-1} className="outline-none">

@@ -244,6 +244,7 @@ export const en = {
   "not-found.action": "Go to the start page",
 
   "errors.title": "Something went wrong",
+  "errors.reload": "We couldn’t load the latest. What you see may be out of date.",
   "errors.retry": "Try again",
   "errors.reference": "Reference: {traceId}",
   "errors.config": "The app couldn’t start. Check your connection and try again.",

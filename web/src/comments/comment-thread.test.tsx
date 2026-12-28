@@ -107,6 +107,7 @@ const click = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole("button", { name }));
 const inDialog = () => within(screen.getByRole("dialog"));
 const field = () => screen.findByLabelText("Write a comment");
+const reloadError = "We couldn’t load the latest. What you see may be out of date.";
 const editButton = /^Edit your comment from Feb 2, 2027/;
 const deleteButton = (name: string) => new RegExp(`^Delete ${name}’s comment from`);
 
@@ -394,6 +395,41 @@ describe("CommentThread", () => {
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByText(/First line/)).not.toBeInTheDocument();
+  });
+
+  it("says so when the thread could not be loaded again after a comment", async () => {
+    const state = serve([]);
+    await renderApp({ path });
+    await userEvent.type(await field(), "Hello");
+    server.use(http.get(commentsUrl, () => problem(500, "internal-error")));
+    await click("Post comment");
+
+    const message = await screen.findByText(reloadError);
+    expect(message.closest("[role=status]")).toHaveAttribute("aria-live", "polite");
+    const notice = screen.getByText("Your comment is posted.");
+    expect(notice.parentElement).toHaveFocus();
+    expect(screen.queryByText("Nobody has written a comment yet.")).not.toBeInTheDocument();
+    await expectAccessible(document.body);
+
+    server.use(http.get(commentsUrl, () => HttpResponse.json(state.comments)));
+    await click("Try again");
+    expect(await itemOf("Astrid")).toHaveTextContent("Hello");
+    expect(screen.queryByText(reloadError)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Comments" })).toHaveFocus();
+  });
+
+  it("keeps the comments, the draft and the focus when loading them again fails", async () => {
+    serve([bjornsComment]);
+    await renderApp({ path });
+    await userEvent.type(await field(), "Draft");
+    server.use(http.get(commentsUrl, () => problem(500, "internal-error")));
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 10_000);
+    comeBack();
+
+    expect(await screen.findByText(reloadError)).toBeInTheDocument();
+    expect(await itemOf("Bjorn")).toBeInTheDocument();
+    expect(await field()).toHaveValue("Draft");
+    expect(await field()).toHaveFocus();
   });
 
   it("shows the placeholder before the thread is loaded again", async () => {

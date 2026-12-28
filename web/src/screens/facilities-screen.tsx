@@ -2,14 +2,18 @@ import { useApi } from "@/api/api-context";
 import { facilitiesQuery } from "@/api/queries";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
+import { ReloadError } from "@/components/reload-error";
 import { usePageTitle } from "@/components/use-page-title";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
+import { useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 export function FacilitiesScreen() {
   usePageTitle(useIntl().formatMessage({ id: "facilities.title" }));
-  const { data, error, refetch } = useQuery(facilitiesQuery(useApi()));
+  const facilities = useQuery(facilitiesQuery(useApi()));
+  const { data, error, refetch } = facilities;
+  const heading = useRef<HTMLHeadingElement>(null);
 
   if (!data) {
     return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <Loading />;
@@ -23,9 +27,10 @@ export function FacilitiesScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">
+      <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">
         <FormattedMessage id="facilities.title" />
       </h1>
+      <ReloadError queries={[facilities]} focusAfterwards={heading} />
       {data.length === 0 ? (
         <p>
           <FormattedMessage id="facilities.empty" />

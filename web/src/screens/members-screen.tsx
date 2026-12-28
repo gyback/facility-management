@@ -3,6 +3,7 @@ import { ApiError } from "@/api/api-error";
 import { currentUserQuery, facilitiesQuery, facilityQuery } from "@/api/queries";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
+import { ReloadError } from "@/components/reload-error";
 import { usePageTitle } from "@/components/use-page-title";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
@@ -71,6 +72,7 @@ export function MembersScreen() {
           <span key={notice.number}>{notice.text}</span>
         </p>
       </div>
+      <ReloadError queries={[facility, facilities]} focusAfterwards={heading} />
       <ul className="flex flex-col gap-3">
         {members.map((member) => {
           const isSelf = member.userId === userId;
