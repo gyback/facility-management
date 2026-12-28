@@ -13,6 +13,10 @@ locals {
     Database__ClientId                  = azurerm_user_assigned_identity.api.client_id
     Database__ConnectionString          = local.database_connection_string
     Frontend__BaseUrl                   = local.web_origin
+    # Telemetry goes to Application Insights. The console goes to the same workspace, so it would
+    # store every log twice, with the exception messages that the API leaves out of its telemetry.
+    Logging__Console__LogLevel__Default = "Critical"
+    Telemetry__Exporter                 = "AzureMonitor"
   }
 }
 
@@ -61,6 +65,11 @@ resource "azurerm_container_app" "api" {
     }
   }
 
+  secret {
+    name  = "application-insights-connection-string"
+    value = azurerm_application_insights.main.connection_string
+  }
+
   template {
     min_replicas = 0
     max_replicas = 1
@@ -89,6 +98,11 @@ resource "azurerm_container_app" "api" {
           name        = "CommandResults__Keys__${env.key}"
           secret_name = env.value.name
         }
+      }
+
+      env {
+        name        = "Telemetry__ApplicationInsightsConnectionString"
+        secret_name = "application-insights-connection-string"
       }
     }
   }

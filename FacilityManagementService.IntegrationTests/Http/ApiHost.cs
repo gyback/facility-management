@@ -29,16 +29,20 @@ internal sealed class ApiHost : IAsyncDisposable
         _factory = factory;
     }
 
+    public IServiceProvider Services => _factory.Services;
+
     /// <summary>The API's database. Arrange and assert through it with separate contexts.</summary>
     public TestDatabase<AppDbContext> Database { get; }
 
     /// <summary>
     /// Creates a database and starts the API over it. Call it from a test class's
     /// <c>InitializeAsync</c>, so every test gets its own database and host.
+    /// <paramref name="settings"/> are added to the API's configuration.
     /// </summary>
     public static async Task<ApiHost> StartAsync(
         SqlServerFixture sqlServer,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         var database = await sqlServer.CreateDatabaseAsync<AppDbContext>(options => new(options), cancellationToken);
         WebApplicationFactory<Program>? factory = null;
@@ -52,7 +56,7 @@ internal sealed class ApiHost : IAsyncDisposable
             }
 
             factory = new WebApplicationFactory<Program>()
-                .WithWebHostBuilder(host => Configure(host, connectionString));
+                .WithWebHostBuilder(host => Configure(host, connectionString, settings));
 
             // Starts the host, so a failed start-up, such as invalid settings, fails here.
             _ = factory.Server;
@@ -113,11 +117,14 @@ internal sealed class ApiHost : IAsyncDisposable
         }
     }
 
-    private static void Configure(IWebHostBuilder host, string connectionString)
+    private static void Configure(
+        IWebHostBuilder host,
+        string connectionString,
+        IReadOnlyDictionary<string, string?>? settings)
     {
         host.UseEnvironment(Environments.Production);
 
-        foreach (var (key, value) in TestServices.Settings(connectionString))
+        foreach (var (key, value) in TestServices.Settings(connectionString).Concat(settings ?? new Dictionary<string, string?>()))
         {
             host.UseSetting(key, value);
         }

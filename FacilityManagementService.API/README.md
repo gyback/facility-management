@@ -323,6 +323,61 @@ The link is as secret as the token. Never log it, and never put the token in
 the path or the query string. To accept an invitation without the frontend,
 send the part after `#token=` as the `token` of `POST /invitations/accept`.
 
+## Telemetry
+
+The API sends traces, metrics and logs through OpenTelemetry
+([ADR-0007](../docs/adr/0007-keep-the-deployment-target-portable.md),
+constraint 7). The `Telemetry` section chooses where to. The API doesn't start
+if the section is invalid.
+
+| Key | Value |
+|---|---|
+| `Telemetry:Exporter` | `None` (the default) collects nothing. `AzureMonitor` sends to Application Insights. `Otlp` sends to an OpenTelemetry collector, set with the standard `OTEL_EXPORTER_OTLP_*` variables. |
+| `Telemetry:ApplicationInsightsConnectionString` | Required for `AzureMonitor`. |
+
+What is sent:
+
+- A trace of every HTTP request, with the database calls it made. SQL text is
+  included, parameter values are not.
+- The metrics `http.server.request.duration` and `db.client.operation.duration`.
+- Logs, at the levels set in `Logging`.
+
+Requests under `/health` are left out of traces and metrics. The
+[operator commands](#operator-commands) send no telemetry.
+
+Invitation tokens and links, access tokens, comment texts and notes are never
+sent. `TelemetryTests` checks this for both exporters. An exception's message
+can quote what a user wrote, so exceptions are sent as their types, SQL error
+numbers and stack traces, without messages. Never pass user input to a logger.
+
+### Find a failed request
+
+Every problem response has a `traceId`, such as
+`00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. The second part, 32
+characters long, is the id of the trace. In the Azure portal, open **Logs** in
+Application Insights. Telemetry takes a few minutes to arrive.
+
+```kusto
+union requests, dependencies, traces
+| where operation_Id == "4bf92f3577b34da6a3ce929d0e0e4736"
+| order by timestamp asc
+| project timestamp, itemType, name, resultCode, duration, message, customDimensions
+```
+
+An unhandled exception is a row in `traces` with its type and stack trace in
+`customDimensions`. The `exceptions` table and the **Exceptions** tab under
+**Failures** stay empty, because the exporter fills them only with whole
+exceptions, message included.
+
+Without a trace id, list the latest server errors:
+
+```kusto
+requests
+| where toint(resultCode) >= 500
+| order by timestamp desc
+| project timestamp, name, resultCode, operation_Id
+```
+
 ## OpenAPI
 
 The document is served at `/openapi/v1.json` in every environment,

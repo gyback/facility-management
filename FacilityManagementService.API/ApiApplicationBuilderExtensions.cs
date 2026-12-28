@@ -1,5 +1,6 @@
 using FacilityManagementService.API.Http.Authentication;
 using FacilityManagementService.API.Http.Idempotency;
+using FacilityManagementService.API.Telemetry;
 
 namespace FacilityManagementService.API;
 
@@ -11,6 +12,8 @@ internal static class ApiApplicationBuilderExtensions
     /// </summary>
     public static WebApplication UseApi(this WebApplication app)
     {
+        app.UseHealthProbeMetricsFilter();
+
         // Outermost, so every exception below becomes a problem; status-code pages turn a bare
         // error status, such as an unmatched route, into one too.
         app.UseExceptionHandler();
