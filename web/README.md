@@ -122,7 +122,7 @@ CI runs the tests on the images it built, and deploys only if they pass.
 | `src/comments/` | The comment thread, the same for everything that has one, and where the comments on a stay are in the API. |
 | `src/components/` | Shared components. `ui/` holds the ones copied from shadcn/ui. |
 | `src/config/` | Reading `config.json`. |
-| `src/forms/` | Form fields, the fields of a stay, the choice of a role, the checks on dates, and putting the API's validation errors on fields. |
+| `src/forms/` | Form fields, the fields of a stay and of a facility, the choice of a role, the checks on dates, and putting the API's validation errors on fields. |
 | `src/i18n/` | The message catalogues, and the messages for the API's codes. |
 | `src/lib/` | Helpers, such as `plain-date.ts` for dates without a time. |
 | `src/screens/` | One component per screen. `src/router.tsx` maps URLs to them. |

@@ -23,12 +23,12 @@ function collectPolicyViolations(page: Page): string[] {
   return violations;
 }
 
-test("accept an invitation, create, change, discuss and delete a stay over capacity, and invite someone", async ({
+test("accept an invitation, set the capacity, create, change, discuss and delete a stay over it, invite someone, and add a place", async ({
   page,
   browser,
 }) => {
   const policyViolations = collectPolicyViolations(page);
-  const bootstrapLink = bootstrapFacility("Lake Cabin", 2);
+  const bootstrapLink = bootstrapFacility("Lake Cabin", 8);
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -51,6 +51,20 @@ test("accept an invitation, create, change, discuss and delete a stay over capac
   await expect(page.getByRole("heading", { name: "Stays at Lake Cabin" })).toBeVisible();
   await expect(page.getByText("Nobody has planned a stay on these dates yet.")).toBeVisible();
   await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings of Lake Cabin" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Change how many people it sleeps" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Change how many people it sleeps" }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("spinbutton", { name: "How many people it sleeps" }).fill("2");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Your change is saved.")).toBeVisible();
+  await expect(page.getByText("2 people", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Back to the stays" }).click();
 
   await page.getByRole("link", { name: "Add a stay" }).click();
   await expect(page.getByRole("heading", { name: "Add a stay" })).toBeVisible();
@@ -163,6 +177,18 @@ test("accept an invitation, create, change, discuss and delete a stay over capac
   await page.getByRole("radio", { name: "Owner" }).click();
   await page.getByRole("button", { name: "Save role" }).click();
   await expect(page.getByText("Bjorn now has this role: Owner.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Back to the stays" }).click();
+  await page.getByRole("link", { name: "Add a place" }).click();
+  await expect(page.getByRole("heading", { name: "Add a place" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel("Name").fill("Beach House");
+  await page.getByLabel("How many people it sleeps").fill("6");
+  await page.getByRole("button", { name: "Save place" }).click();
+  await expect(page.getByRole("heading", { name: "Stays at Beach House" })).toBeVisible();
+  await page.getByRole("link", { name: "All your places" }).click();
+  await expect(page.getByRole("link", { name: /Beach House/ })).toBeVisible();
+  await expectAccessible(page);
 
   expect(policyViolations).toEqual([]);
 });
