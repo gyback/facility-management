@@ -157,4 +157,44 @@ describe("ReloadError", () => {
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(button).toHaveFocus();
   });
+
+  it("treats a later reload as its own once trying again has failed", async () => {
+    await renderApp({ path: membersPath });
+    await screen.findByText("Bjorn");
+    server.use(http.get(facilityUrl, () => problem(500, "internal-error")));
+    comeBack();
+    const first = await screen.findByText(message);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1_000);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => {
+      expect(first).not.toBeInTheDocument();
+    });
+
+    // The user goes on, and the data loads again without being asked to.
+    await userEvent.click(document.body);
+    expect(document.body).toHaveFocus();
+    let answer: (() => void) | undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const requested = vi.fn();
+    server.use(
+      http.get(facilityUrl, async () => {
+        requested();
+        await answered;
+        return HttpResponse.json(facility(astrid, bjorn));
+      }),
+    );
+    comeBack();
+    await waitFor(() => {
+      expect(requested).toHaveBeenCalled();
+    });
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+
+    answer?.();
+    await waitFor(() => {
+      expect(screen.queryByText(message)).not.toBeInTheDocument();
+    });
+    expect(document.body).toHaveFocus();
+  });
 });

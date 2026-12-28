@@ -5,7 +5,10 @@ import { FormattedMessage } from "react-intl";
 import { ErrorDetails } from "./error-details";
 import { useWakingUp } from "./use-waking-up";
 
-type Query = Pick<UseQueryResult, "data" | "error" | "errorUpdatedAt" | "isFetching" | "refetch">;
+type Query = Pick<
+  UseQueryResult,
+  "data" | "error" | "errorUpdatedAt" | "errorUpdateCount" | "isFetching" | "refetch"
+>;
 
 interface ReloadErrorProps {
   /** The queries whose data is on the screen. */
@@ -25,11 +28,19 @@ interface ReloadErrorProps {
  * what a cold start explains has been retried for a minute by then.
  */
 export function ReloadError({ queries, onRetry, focusAfterwards }: ReloadErrorProps) {
-  const [hasRetried, setHasRetried] = useState(false);
+  // How often the queries had failed when the user last tried again. Once they fail again, that is
+  // over, and later reloads are not the user's.
+  const [retriedAfter, setRetriedAfter] = useState<number | null>(null);
+  const failures = queries.reduce((sum, { errorUpdateCount }) => sum + errorUpdateCount, 0);
+  const isRetrying = retriedAfter === failures && queries.some(({ isFetching }) => isFetching);
   const shouldMoveFocus = useRef(false);
   // A query keeps its error while it loads again, so the message stays until that has worked.
   const failed = queries.find(({ data, error }) => error !== null && data !== undefined);
   const hasFailed = failed !== undefined;
+
+  useEffect(() => {
+    shouldMoveFocus.current = false;
+  }, [failures]);
 
   useEffect(() => {
     if (hasFailed || !shouldMoveFocus.current) return;
@@ -39,7 +50,7 @@ export function ReloadError({ queries, onRetry, focusAfterwards }: ReloadErrorPr
   }, [hasFailed, focusAfterwards]);
 
   const retry = () => {
-    setHasRetried(true);
+    setRetriedAfter(failures);
     shouldMoveFocus.current = true;
     if (onRetry) onRetry();
     else for (const query of queries) void query.refetch();
@@ -61,7 +72,7 @@ export function ReloadError({ queries, onRetry, focusAfterwards }: ReloadErrorPr
               </p>
               <ErrorDetails error={failed.error} />
             </div>
-            {hasRetried && queries.some(({ isFetching }) => isFetching) && <Retrying />}
+            {isRetrying && <Retrying />}
           </>
         )}
       </div>
