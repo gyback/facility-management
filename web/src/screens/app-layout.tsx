@@ -8,11 +8,14 @@ export function AppLayout() {
   return (
     <RegistrationGate>
       <header className="border-b">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <Link to="/" className="font-semibold">
             <FormattedMessage id="app.name" />
           </Link>
           <div className="flex items-center gap-4">
+            <Link to="/profile" className="text-sm underline underline-offset-4">
+              <FormattedMessage id="profile.open" />
+            </Link>
             <Link to="/help" className="text-sm underline underline-offset-4">
               <FormattedMessage id="help.title" />
             </Link>

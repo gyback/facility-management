@@ -22,8 +22,10 @@ export function facilitiesQuery(api: QueryClientApi) {
   });
 }
 
+const facilityRoot = ["facility"] as const;
+
 export function facilityKey(facilityId: string) {
-  return ["facility", facilityId] as const;
+  return [...facilityRoot, facilityId] as const;
 }
 
 /** A facility with its members. */
@@ -53,8 +55,10 @@ export function invitationsQuery(api: QueryClientApi, facilityId: string) {
   });
 }
 
+const stayRoot = ["stay"] as const;
+
 export function stayKey(stayId: string) {
-  return ["stay", stayId] as const;
+  return [...stayRoot, stayId] as const;
 }
 
 export function stayQuery(api: QueryClientApi, stayId: string) {
@@ -65,9 +69,11 @@ export function stayQuery(api: QueryClientApi, stayId: string) {
   });
 }
 
+const staysRoot = ["stays"] as const;
+
 /** Every range of a facility's stays. */
 export function staysKey(facilityId: string) {
-  return ["stays", facilityId] as const;
+  return [...staysRoot, facilityId] as const;
 }
 
 /** The stays with a night from `from` up to, but not including, `to`. */
@@ -87,3 +93,9 @@ export function staysQuery(
       ),
   });
 }
+
+/**
+ * Everything that comes with users' names: the user's own profile, the members of every facility,
+ * and all stays. The comments on a stay are under the stay's key.
+ */
+export const userNameKeys = [currentUserKey, facilityRoot, staysRoot, stayRoot];
