@@ -4,12 +4,14 @@ import type { components } from "@/api/client";
 import { facilitiesQuery, staysQuery } from "@/api/queries";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
+import { ReloadError } from "@/components/reload-error";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/components/use-page-title";
 import { addDays, daysBetween, formatPlainDate } from "@/lib/plain-date";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { StayCalendar } from "./stay-calendar";
 import type { StayRange } from "./stay-range";
@@ -25,7 +27,9 @@ export function StaysScreen() {
   const navigate = route.useNavigate();
   const api = useApi();
   const facilities = useQuery(facilitiesQuery(api)).data;
-  const { data, error, refetch } = useQuery(staysQuery(api, facilityId, range));
+  const stays = useQuery(staysQuery(api, facilityId, range));
+  const { data, error, refetch } = stays;
+  const heading = useRef<HTMLHeadingElement>(null);
 
   // The list has the name while another range loads, and when a range is refused. The title does
   // without the name until either is there. Only the stays decide what can be shown.
@@ -46,7 +50,13 @@ export function StaysScreen() {
           </Link>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="min-w-0 text-2xl font-semibold break-words outline-none"
+          >
+            {title}
+          </h1>
           <Button asChild>
             <Link to="/facilities/$facilityId/stays/new" params={{ facilityId }}>
               <FormattedMessage id="stays.create" />
@@ -66,8 +76,11 @@ export function StaysScreen() {
       {!isRangeRefused && <RangeLinks facilityId={facilityId} range={range} />}
       {data ? (
         <>
+          {/* The form says why a range is refused, and trying again would not help. */}
+          <ReloadError queries={isRangeRefused ? [] : [stays]} focusAfterwards={heading} />
           <StayCalendar range={range} calendar={data} />
-          <StayList stays={data.stays} />
+          {/* Not known to be empty after a failed reload. The user may just have planned a stay. */}
+          {(data.stays.length > 0 || !error) && <StayList stays={data.stays} />}
         </>
       ) : isRangeRefused ? null : error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />

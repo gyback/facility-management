@@ -6,6 +6,7 @@ import { ActionDialog } from "@/components/action-dialog";
 import { ErrorDetails } from "@/components/error-details";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
+import { ReloadError } from "@/components/reload-error";
 import { Saving } from "@/components/saving";
 import { Button } from "@/components/ui/button";
 import { RoleField, type FacilityRole } from "@/forms/role-field";
@@ -96,14 +97,22 @@ type PendingProps = FacilityActionProps & { onRevoked: (invitationId: string) =>
 function PendingInvitations({ onRevoked, ...props }: PendingProps) {
   const intl = useIntl();
   const { facilityId } = props;
-  const { data, error } = useQuery(invitationsQuery(useApi(), facilityId));
+  const invitations = useQuery(invitationsQuery(useApi(), facilityId));
+  const { data, error } = invitations;
+  const heading = useRef<HTMLHeadingElement>(null);
   const refresh = useRefreshFacility(facilityId);
 
   return (
     <section aria-labelledby="invitations-title" className="flex flex-col gap-3">
-      <h2 id="invitations-title" className="text-lg font-semibold">
+      <h2
+        ref={heading}
+        id="invitations-title"
+        tabIndex={-1}
+        className="text-lg font-semibold outline-none"
+      >
         <FormattedMessage id="invitations.title" />
       </h2>
+      {data && <ReloadError queries={[invitations]} onRetry={refresh} focusAfterwards={heading} />}
       {!data ? (
         error ? (
           // Refused if the user is no longer an administrator, so the role is loaded again too.
@@ -112,9 +121,12 @@ function PendingInvitations({ onRevoked, ...props }: PendingProps) {
           <Loading />
         )
       ) : data.length === 0 ? (
-        <p>
-          <FormattedMessage id="invitations.empty" />
-        </p>
+        // Not known after a failed reload. The user may just have created the first one.
+        !error && (
+          <p>
+            <FormattedMessage id="invitations.empty" />
+          </p>
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {data.map((invitation) => (

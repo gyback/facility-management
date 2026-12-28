@@ -6,6 +6,7 @@ import { CommentThread } from "@/comments/comment-thread";
 import { stayComments } from "@/comments/stay-comments";
 import { ErrorState } from "@/components/error-state";
 import { Loading } from "@/components/loading";
+import { ReloadError } from "@/components/reload-error";
 import { usePageTitle } from "@/components/use-page-title";
 import { Warnings } from "@/components/warnings";
 import { formatPlainDate } from "@/lib/plain-date";
@@ -22,7 +23,8 @@ export function StayScreen() {
   const intl = useIntl();
   const { stayId } = route.useParams();
   const api = useApi();
-  const { data: stay, error, refetch } = useQuery(stayQuery(api, stayId));
+  const stayResult = useQuery(stayQuery(api, stayId));
+  const { data: stay, error, refetch } = stayResult;
   const facilities = useQuery(facilitiesQuery(api)).data;
   const userId = useQuery(currentUserQuery(api)).data?.userId;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -92,6 +94,7 @@ export function StayScreen() {
           )}
         </div>
       </div>
+      <ReloadError queries={[stayResult]} focusAfterwards={heading} />
       {stay.deletedAt !== null && (
         <p className="rounded-lg border p-4 font-medium">
           <FormattedMessage
