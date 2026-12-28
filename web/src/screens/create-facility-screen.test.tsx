@@ -136,6 +136,7 @@ describe("CreateFacilityScreen", () => {
   it("has no form for others who open the address", async () => {
     const { container } = await renderApp({ path });
     expect(await screen.findByRole("heading", { name: "You can’t add a place" })).toHaveFocus();
+    expect(document.title).toBe("You can’t add a place – Facility Management");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     await expectAccessible(container);
   });

@@ -21,9 +21,14 @@ import { useForm } from "react-hook-form";
 import { FormattedMessage, useIntl } from "react-intl";
 
 export function CreateFacilityScreen() {
-  usePageTitle(useIntl().formatMessage({ id: "create-facility.title" }));
+  const intl = useIntl();
   // Decides only what to show. The API decides what is allowed. AppLayout has loaded the user.
   const canCreate = useQuery(currentUserQuery(useApi())).data?.canCreateFacilities === true;
+  usePageTitle(
+    intl.formatMessage({
+      id: canCreate ? "create-facility.title" : "create-facility.not-allowed.title",
+    }),
+  );
   return canCreate ? <CreateFacilityForm /> : <NotAllowed />;
 }
 
