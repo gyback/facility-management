@@ -129,6 +129,9 @@ internal static class TelemetryExtensions
         // trace whose flags also say that its id is random, which .NET sets.
         options.EnableTraceBasedLogsSampler = false;
 
+        // A second copy of the request and database call durations, taken from the traces.
+        options.EnableStandardMetrics = false;
+
         // Sent every minute, even when nothing happens.
         options.EnablePerformanceCounters = false;
         options.EnableLiveMetrics = false;

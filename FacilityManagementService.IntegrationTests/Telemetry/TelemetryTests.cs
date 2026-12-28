@@ -110,7 +110,6 @@ public sealed class TelemetryTests(SqlServerFixture sqlServer)
         await using var collector = await TelemetryCollector.StartAsync(CancellationToken);
         var facilityId = Guid.NewGuid();
         var last = Guid.NewGuid();
-        string received;
         var probe = $"/health/{Guid.NewGuid()}";
 
         await using (var api = await StartApiAsync(exporter, collector))
@@ -127,7 +126,7 @@ public sealed class TelemetryTests(SqlServerFixture sqlServer)
             await SendAsync(client, HttpMethod.Get, $"/facilities/{last}", null, HttpStatusCode.NotFound);
 
             // The requests' traces, a query's, both metrics, and the handler's log.
-            received = await FlushAsync(
+            await FlushAsync(
                 api,
                 collector,
                 $"/facilities/{facilityId}",
@@ -138,8 +137,12 @@ public sealed class TelemetryTests(SqlServerFixture sqlServer)
                 "Refused {MessageName}");
         }
 
+        // Read after the API has stopped: a flush leaves out the exporter's own metrics.
+        var received = collector.Received();
         Assert.DoesNotContain(probe, received);
         Assert.DoesNotContain("http.server.active_requests", received);
+        Assert.DoesNotContain("requests/duration", received);
+        Assert.DoesNotContain("dependencies/duration", received);
     }
 
     private Task<ApiHost> StartApiAsync(string exporter, TelemetryCollector collector) =>
