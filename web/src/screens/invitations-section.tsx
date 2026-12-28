@@ -121,9 +121,12 @@ function PendingInvitations({ onRevoked, ...props }: PendingProps) {
           <Loading />
         )
       ) : data.length === 0 ? (
-        <p>
-          <FormattedMessage id="invitations.empty" />
-        </p>
+        // Not known after a failed reload. The user may just have created the first one.
+        !error && (
+          <p>
+            <FormattedMessage id="invitations.empty" />
+          </p>
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {data.map((invitation) => (

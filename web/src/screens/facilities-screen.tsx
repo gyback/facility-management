@@ -32,9 +32,12 @@ export function FacilitiesScreen() {
       </h1>
       <ReloadError queries={[facilities]} focusAfterwards={heading} />
       {data.length === 0 ? (
-        <p>
-          <FormattedMessage id="facilities.empty" />
-        </p>
+        // Not known after a failed reload. The user may just have been given access.
+        !error && (
+          <p>
+            <FormattedMessage id="facilities.empty" />
+          </p>
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {data.map(({ id, name, capacity, role }) => (

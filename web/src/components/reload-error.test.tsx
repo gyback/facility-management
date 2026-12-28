@@ -130,6 +130,47 @@ describe("ReloadError", () => {
     },
   );
 
+  it.each([
+    {
+      name: "invitations",
+      path: membersPath,
+      url: `${facilityUrl}/invitations`,
+      data: [],
+      empty: "There are no invitations waiting to be accepted.",
+    },
+    {
+      name: "stays",
+      path: `/facilities/${lakeCabin.id}?from=2027-07-01&to=2027-08-01`,
+      url: `${facilityUrl}/stays`,
+      data: calendar(),
+      empty: "Nobody has planned a stay on these dates yet.",
+    },
+    {
+      name: "facilities",
+      path: "/facilities",
+      url: `${apiBaseUrl}/facilities`,
+      data: [],
+      empty: "You don’t have access to any places yet.",
+    },
+  ])("does not claim that there are no $name", async ({ path, url, data, empty }) => {
+    server.use(
+      // The first one that matches answers.
+      http.get(url, () => HttpResponse.json(data)),
+      http.get(`${apiBaseUrl}/facilities`, () => HttpResponse.json([administered])),
+    );
+    await renderApp({ path });
+    await screen.findByText(empty);
+
+    server.use(http.get(url, () => problem(500, "internal-error")));
+    comeBack();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(empty)).not.toBeInTheDocument();
+
+    server.use(http.get(url, () => HttpResponse.json(data)));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(empty)).toBeInTheDocument();
+  });
+
   it("says that it is loading, and announces it when that fails too", async () => {
     await renderApp({ path: membersPath });
     await screen.findByText("Bjorn");

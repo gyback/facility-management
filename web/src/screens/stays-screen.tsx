@@ -79,7 +79,8 @@ export function StaysScreen() {
           {/* The form says why a range is refused, and trying again would not help. */}
           <ReloadError queries={isRangeRefused ? [] : [stays]} focusAfterwards={heading} />
           <StayCalendar range={range} calendar={data} />
-          <StayList stays={data.stays} />
+          {/* Not known to be empty after a failed reload. The user may just have planned a stay. */}
+          {(data.stays.length > 0 || !error) && <StayList stays={data.stays} />}
         </>
       ) : isRangeRefused ? null : error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
