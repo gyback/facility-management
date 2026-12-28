@@ -1,4 +1,5 @@
 import { en } from "./en";
+import { sv } from "./sv";
 
 export type MessageId = keyof typeof en;
 
@@ -15,21 +16,33 @@ declare global {
   }
 }
 
-const catalogues: Readonly<Record<string, Catalogue>> = { en };
+const catalogues = { en, sv } as const satisfies Record<string, Catalogue>;
+
+export type Language = keyof typeof catalogues;
+
+export function isLanguage(value: string): value is Language {
+  return Object.hasOwn(catalogues, value);
+}
+
+export const languages = Object.keys(catalogues).filter(isLanguage);
 
 /**
- * The first of the browser's languages that has a catalogue. The whole tag is kept as the locale,
- * so British and American English get their own date formats.
+ * The chosen language, or else the first of the browser's languages that has a catalogue. The
+ * browser's whole tag is kept as the locale, so British and American English get their own date
+ * formats.
  */
-export function resolveLocale(languages: readonly string[]): {
-  locale: string;
-  messages: Catalogue;
-} {
-  for (const locale of languages) {
-    const messages = catalogues[locale.split("-")[0]?.toLowerCase() ?? ""];
-    if (messages) return { locale, messages };
+export function resolveLocale(
+  browserLanguages: readonly string[],
+  chosen: Language | null,
+): { language: Language; locale: string; messages: Catalogue } {
+  for (const locale of browserLanguages) {
+    const language = locale.split("-")[0]?.toLowerCase() ?? "";
+    if (isLanguage(language) && (chosen === null || language === chosen)) {
+      return { language, locale, messages: catalogues[language] };
+    }
   }
-  return { locale: "en", messages: en };
+  const language = chosen ?? "en";
+  return { language, locale: language, messages: catalogues[language] };
 }
 
 export function isMessageId(id: string): id is MessageId {

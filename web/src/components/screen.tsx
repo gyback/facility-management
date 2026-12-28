@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from "react";
+import { LanguageSelect } from "./language-select";
 
 interface ScreenProps {
   title: ReactNode;
@@ -15,6 +16,7 @@ export function Screen({ title, headingRef, children }: ScreenProps) {
         {title}
       </h1>
       {children}
+      <LanguageSelect />
     </main>
   );
 }

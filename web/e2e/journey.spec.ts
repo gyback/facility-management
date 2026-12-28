@@ -151,6 +151,16 @@ test("accept an invitation, set the capacity, create, change, discuss and delete
   await guest.goto(invitationLink);
   await expect(guest.getByText("You’ve been invited.")).toBeVisible();
   await expectAccessible(guest);
+
+  // The choice of a language is there before signing in, and is remembered.
+  await guest.getByLabel("Language").selectOption("Svenska");
+  await expect(guest.getByText("Du har fått en inbjudan.")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText("Du har fått en inbjudan.")).toBeVisible();
+  await expect(guest.locator("html")).toHaveAttribute("lang", "sv");
+  await expectAccessible(guest);
+  await guest.getByLabel("Språk").selectOption("English");
+
   await signIn(guest, "bjorn");
   await guest.getByLabel("Your name, as the others will see it").fill("Bjorn");
   await guest.getByRole("button", { name: "Accept invitation" }).click();
