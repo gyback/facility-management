@@ -55,12 +55,24 @@ describe("the catalogues", () => {
 
 describe("resolveLocale", () => {
   it.each([
-    [["de-DE", "en-GB", "sv"], "en-GB", "en", en],
+    [["en-GB", "sv-SE"], "en-GB", "en", en],
+    [["de-DE", "en-US", "sv"], "en-DE", "en", en],
     [["sv-FI", "en-GB"], "sv-FI", "sv", sv],
-    [["de-DE"], "en", "en", en],
+    [["de-DE"], "en-DE", "en", en],
+    [["de"], "en", "en", en],
     [[], "en", "en", en],
   ])("picks the first language with a catalogue: %j", (browser, locale, language, messages) => {
     expect(resolveLocale(browser, null)).toEqual({ language, locale, messages });
+  });
+
+  it.each([
+    [["sv-SE", "sv", "en-US", "en"], "en-SE"],
+    [["en", "sv-SE"], "en-SE"],
+    [["zh-Hant-TW"], "en-TW"],
+    [["es-419"], "en-419"],
+    [["sv"], "en"],
+  ])("gives English the browser's region: %j", (browser, locale) => {
+    expect(resolveLocale(browser, "en")).toEqual({ language: "en", locale, messages: en });
   });
 
   it.each([

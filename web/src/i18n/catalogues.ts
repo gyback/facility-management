@@ -26,23 +26,34 @@ export function isLanguage(value: string): value is Language {
 
 export const languages = Object.keys(catalogues).filter(isLanguage);
 
+/** The region of the first of the browser's languages that names one, such as SE in sv-SE. */
+function browserRegion(browserLanguages: readonly string[]): string | undefined {
+  return browserLanguages
+    .map((tag) => /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2}|\d{3})\b/i.exec(tag)?.[1])
+    .find((region) => region !== undefined);
+}
+
 /**
- * The chosen language, or else the first of the browser's languages that has a catalogue. The
- * browser's whole tag is kept as the locale, so British and American English get their own date
- * formats.
+ * The chosen language, or else the first of the browser's languages that has a catalogue.
+ *
+ * English gets the browser's region, because its dates and first day of the week differ a lot
+ * between regions. The region is not that of the browser's English: a Swedish browser often lists
+ * en-US after sv-SE, without anyone having asked for American dates.
  */
 export function resolveLocale(
   browserLanguages: readonly string[],
   chosen: Language | null,
 ): { language: Language; locale: string; messages: Catalogue } {
-  for (const locale of browserLanguages) {
-    const language = locale.split("-")[0]?.toLowerCase() ?? "";
-    if (isLanguage(language) && (chosen === null || language === chosen)) {
-      return { language, locale, messages: catalogues[language] };
-    }
+  const languageOf = (tag: string) => tag.split("-")[0]?.toLowerCase() ?? "";
+  const language = chosen ?? browserLanguages.map(languageOf).find(isLanguage) ?? "en";
+  const messages = catalogues[language];
+
+  if (language === "en") {
+    const region = browserRegion(browserLanguages);
+    return { language, locale: region === undefined ? "en" : `en-${region}`, messages };
   }
-  const language = chosen ?? "en";
-  return { language, locale: language, messages: catalogues[language] };
+  const locale = browserLanguages.find((tag) => languageOf(tag) === language) ?? language;
+  return { language, locale, messages };
 }
 
 export function isMessageId(id: string): id is MessageId {

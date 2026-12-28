@@ -53,6 +53,19 @@ describe("the language", () => {
     expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
   });
 
+  it("shows English dates the way the browser's region writes them", async () => {
+    useBrowserLanguages("sv-SE", "sv", "en-US", "en");
+    await renderApp({ path: stays });
+
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Språk" }),
+      "English",
+    );
+
+    expect(await screen.findByText(/^Sat, 10 Jul 2027 to Mon, 12 Jul 2027$/)).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en-SE");
+  });
+
   it("can be chosen on the invitation screen, which keeps what was filled in", async () => {
     server.use(
       http.get(`${apiBaseUrl}/users/me`, () =>
