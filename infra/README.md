@@ -68,6 +68,33 @@ ContainerAppConsoleLogs_CL
 `migrate` can safely run again, so once the cause is fixed, re-run the failed
 deployment.
 
+## Telemetry
+
+The API sends its traces, metrics and logs to Application Insights
+(`appi-facility-management`). To find a failed request, see the
+[API README](../FacilityManagementService.API/README.md#find-a-failed-request).
+
+Its console output holds only critical errors and what .NET prints when the
+process crashes, for example because a setting is wrong. Look there if the API
+doesn't start:
+
+```kusto
+ContainerAppConsoleLogs_CL
+| where ContainerAppName_s == "ca-facility-management-api"
+| order by TimeGenerated desc
+| project TimeGenerated, Log_s
+```
+
+The workspace stops taking in data for the rest of the day at 0.15 GB, which is
+about 25,000 API requests. This query shows what used it:
+
+```kusto
+Usage
+| where TimeGenerated > ago(7d)
+| summarize MB = sum(Quantity) by DataType, bin(TimeGenerated, 1d)
+| order by TimeGenerated desc, MB desc
+```
+
 ## Rotate the command results key
 
 In `key-vault.tf`, add a new id to `command_result_key_ids` and make it

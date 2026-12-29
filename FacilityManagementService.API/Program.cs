@@ -3,6 +3,7 @@ using FacilityManagementService.API.Bookings;
 using FacilityManagementService.API.Facilities;
 using FacilityManagementService.API.Http.OpenApi;
 using FacilityManagementService.API.Operations;
+using FacilityManagementService.API.Telemetry;
 using FacilityManagementService.API.Users;
 using FacilityManagementService.Application;
 using FacilityManagementService.Infrastructure;
@@ -22,6 +23,7 @@ if (OperatorCommandLine.IsOperatorCommand(args))
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddTelemetry();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
 builder.Services.AddApi();
