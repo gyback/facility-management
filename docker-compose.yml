@@ -45,7 +45,7 @@ services:
   # Mock OpenID Connect server (ADR-0015). It builds the token's issuer from the host the caller
   # used, so the browser and the api container must both reach it as http://OIDC_HOST:OIDC_PORT.
   oidc:
-    image: ghcr.io/navikt/mock-oauth2-server:8.1.0
+    image: ghcr.io/navikt/mock-oauth2-server:8.1.1
     environment:
       # Every token from the "default" issuer gets the API's audience; the login page sets the subject.
       JSON_CONFIG: >-
