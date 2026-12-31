@@ -117,16 +117,16 @@ belong in pages.
 
 - A page may be in **one group or none**. A group has only a title, with the
   same rules as a page title. Groups cannot contain groups.
-- The menu shows the **ungrouped pages first**, then the groups. Administrators
-  set the order of the ungrouped pages, of the groups, and of the pages in each
-  group.
+- The menu is **one ordered list whose entries are ungrouped pages and
+  groups**, mixed as administrators want. They also set the order of the pages
+  in each group.
 - Each facility has one **page layout**, an aggregate of its own that holds the
   groups and the place of every page. Arranging pages therefore changes one
   aggregate, and never a page's version or last-changed details.
-- A new page goes last among the ungrouped pages, and a new group goes last
-  among the groups. Deleting a page takes it out of the layout.
-- **Deleting a group keeps its pages.** They move to the end of the ungrouped
-  pages, in the order they had.
+- A new page or group goes last in the menu. Deleting a page takes it out of
+  the layout.
+- **Deleting a group keeps its pages.** They become ungrouped and take the
+  group's place in the menu, in the order they had.
 - Administrators see empty groups. Members do not.
 - Reading the menu returns titles, groups and order, but not page bodies. The
   facility's other menu entries belong to the frontend, not to this API.
@@ -245,7 +245,8 @@ belong in pages.
 
 - Pros: A facility with few pages needs no groups; a larger one gets a menu
   that is easy to scan.
-- Cons: Ungrouped pages always come before the groups.
+- Cons: The menu's entries are of two kinds, so the layout and the screen for
+  arranging it must handle both.
 
 #### Option 2: One flat order
 
