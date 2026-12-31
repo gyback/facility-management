@@ -82,7 +82,7 @@ sitting.
 | [0019](0019-make-commands-idempotent-with-commit-markers.md) | Make commands idempotent with commit markers | Accepted | 2026-11-10 |
 | [0020](0020-keep-the-comment-version-chain-linear-with-two-filtered-unique-indexes.md) | Keep the comment version chain linear with two filtered unique indexes | Accepted | 2026-12-21 |
 | [0021](0021-build-the-frontend-as-a-react-single-page-app-with-vite.md) | Build the frontend as a React single-page app with Vite | Accepted | 2026-12-25 |
-| [0022](0022-write-facility-pages-as-limited-markdown-edited-by-administrators.md) | Write facility pages as limited Markdown edited by administrators | Proposed | 2026-12-31 |
+| [0022](0022-write-facility-pages-as-limited-markdown-edited-by-administrators.md) | Write facility pages as limited Markdown edited by administrators | Accepted | 2026-12-31 |
 
 ## Follow-ups
 

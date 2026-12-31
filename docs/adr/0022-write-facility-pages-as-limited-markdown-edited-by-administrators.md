@@ -1,6 +1,6 @@
 # ADR-0022: Write facility pages as limited Markdown edited by administrators
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Deciders:** Gustav Gybäck (sole developer)
 
