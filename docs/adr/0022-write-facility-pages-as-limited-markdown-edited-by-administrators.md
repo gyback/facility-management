@@ -68,7 +68,7 @@ belong in pages.
   in Domain. The body may be empty.
 - The supported Markdown is headings, paragraphs, line breaks, bold, italic,
   ordered and unordered lists, task lists, links, block quotes, code,
-  horizontal rules and the page's own images. Task list boxes are shown but
+  horizontal rules and the facility's images. Task list boxes are shown but
   cannot be ticked.
 - **Raw HTML is never rendered as HTML.** It is shown as the text that was
   written. Links are limited to `http`, `https`, `mailto` and `tel`.
@@ -79,14 +79,16 @@ belong in pages.
 
 ### Images
 
-- An image **belongs to one page**. The page must exist before an image can be
-  added to it.
+- An image **belongs to the facility**, and any of its pages can use it, as
+  often as needed. Turning the water on and off are two pages with the same
+  pictures. Writers choose an image the facility already has or upload a new
+  one, also before a new page is first saved.
 - Images are stored **in the database**, in their own table. Queries that list
   or read pages never load the image bytes.
 - The body refers to an image as `![description](image:<id>)`. The frontend
-  renders only images that belong to the page. An image address of any other
-  kind is not loaded, and its description is shown instead. The same happens
-  when the image has been removed.
+  renders only images that belong to the page's facility. An image address of
+  any other kind is not loaded, and its description is shown instead. The same
+  happens when the image has been removed.
 - An upload is a `POST` whose body is the **image itself**, not a multipart
   form. The idempotency fingerprint covers the raw body (ADR-0017), and a
   browser picks a new multipart boundary for each request, so a retried form
@@ -97,14 +99,18 @@ belong in pages.
 - The frontend shrinks and re-encodes a photo before uploading it. That also
   removes its metadata, such as where it was taken. The API does not process
   images, so another client must do the same.
-- Reading an image requires the same access as reading its page. An `<img>`
+- Every member may read the facility's images, as they may read its pages.
+  Listing them all is for administrators, who choose from the list. An `<img>`
   element cannot send the access token, so the frontend fetches the image and
   shows it through a `blob:` URL. The Content Security Policy in ADR-0021
   therefore gains **`img-src 'self' blob:`**.
 - An image never changes, so browsers may keep a private copy of it. A new
   picture is a new image.
-- Removing an image is permanent. Adding or removing one does not change the
-  page's version.
+- **Removing an image is permanent, and it stops showing on every page that
+  uses it.** The page texts are not changed. The API can list the pages whose text contains the image's id, without
+  parsing the Markdown. The frontend shows that list and asks before removing.
+  The API does not refuse to remove an image that is in use.
+- Uploading or removing an image does not change any page's version.
 
 ### Who may read and change pages
 
@@ -161,8 +167,8 @@ belong in pages.
   body and when**. Members see the last change.
 - There is **no version history**. A change overwrites the earlier text.
 - Deleting a page is a **soft delete** that records who deleted it and when.
-  The page disappears from the menu, and reading it or its images gives `404`.
-  Its images are kept with it.
+  The page disappears from the menu, and reading it gives `404`. The images it
+  used stay with the facility until an administrator removes them.
 - Changing a deleted page is refused with `409 page-deleted`, so an
   administrator with the page open learns what happened. Deleting it again
   succeeds and changes nothing.
@@ -238,6 +244,28 @@ belong in pages.
 - Pros: Nothing to store.
 - Cons: Pictures disappear when the other site changes; that site sees who
   reads the page; the Content Security Policy must allow it.
+
+### Who an image belongs to
+
+#### Option 1: The facility (chosen)
+
+- Pros: Pages can share pictures without uploading them again; text copied to
+  another page keeps its pictures; no need to save a page before adding one;
+  access is the same as for pages, which every member can read.
+- Cons: Removing an image can affect several pages; deleting a page leaves its
+  images behind.
+
+#### Option 2: One page
+
+- Pros: An image follows its page, also when the page is deleted.
+- Cons: The same picture must be uploaded for each page, and copied text loses
+  its pictures.
+
+#### Option 3: Linked to each page that uses it
+
+- Pros: Pages share pictures, and the links say where each is used.
+- Cons: Copied text shows missing pictures until each is linked; the links and
+  the text can disagree; more to build.
 
 ### Arranging pages
 
@@ -347,18 +375,19 @@ belong in pages.
 ### Negative
 
 - Rendering safely is the frontend's job. Its tests must cover raw HTML,
-  `javascript:` links and image addresses other than the page's own.
+  `javascript:` links and image addresses other than the facility's own.
 - The Content Security Policy becomes slightly wider, on both hosts.
-- A picture can be added only after the page has been saved once.
-- An image that is no longer mentioned in the text stays stored until an
-  administrator removes it, since the API does not read the Markdown.
+- Images that no page uses stay stored, and readable by members who have their
+  id, until an administrator removes them.
+- An administrator who ignores the warning can remove a picture that other
+  pages need, and it cannot be brought back.
 - Creating or deleting a page also changes the layout, so two administrators
   doing so at the same moment can get a `409`, and one must try again.
 - A bad edit cannot be undone in the service.
 - The rule about secrets relies on people following it. A secret saved by
-  mistake must be edited out, or its image removed, before the page is
-  deleted. It should also be changed, since database backups may still hold
-  it.
+  mistake must be edited out before the page is deleted, and a picture of one
+  must be removed from the facility's images. The secret should also be
+  changed, since database backups may still hold it.
 
 ### Follow-up
 
