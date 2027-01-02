@@ -107,9 +107,10 @@ belong in pages.
 - An image never changes, so browsers may keep a private copy of it. A new
   picture is a new image.
 - **Removing an image is permanent, and it stops showing on every page that
-  uses it.** The page texts are not changed. The API can list the pages whose text contains the image's id, without
-  parsing the Markdown. The frontend shows that list and asks before removing.
-  The API does not refuse to remove an image that is in use.
+  uses it.** The page texts are not changed. The API can list the pages whose
+  text contains the image's id, without parsing the Markdown. The frontend
+  shows that list and asks before removing. The API does not refuse to remove
+  an image that is in use.
 - Uploading or removing an image does not change any page's version.
 
 ### Who may read and change pages
